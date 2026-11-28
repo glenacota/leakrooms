@@ -14,9 +14,11 @@ function noiseBed(a, buffer, gain, bus, {type, frequency, q, rate}){
 export const engine = {
   ctx:null, ok:false,
   droneGain:null, droneFilter:null,
+  dronePanner:null,
   // The two continuous noise beds. See noiseFloor() and leakBed() in voices.js.
   floorGain:null, floorFilter:null,
   leakGain:null, leakFilter:null,
+  leakPanner:null,
   beds:null, bedsVol:0.6,
   master:null, mute:null, masterVol:0.7, muted:false,
 
@@ -71,7 +73,10 @@ export const engine = {
     this.droneGain.gain.value = 0;
     this.droneFilter = a.createBiquadFilter();
     this.droneFilter.type='lowpass'; this.droneFilter.frequency.value=180;
-    this.droneGain.connect(this.droneFilter); this.droneFilter.connect(this.beds);
+    this.droneGain.connect(this.droneFilter);
+    this.dronePanner = typeof a.createStereoPanner==='function' ? a.createStereoPanner() : null;
+    if (this.dronePanner){ this.droneFilter.connect(this.dronePanner); this.dronePanner.connect(this.beds); }
+    else this.droneFilter.connect(this.beds);
     const o1=a.createOscillator(); o1.type='sawtooth'; o1.frequency.value=41;
     const o2=a.createOscillator(); o2.type='sine';     o2.frequency.value=55.5;
     const g2=a.createGain(); g2.gain.value=0.6;
@@ -105,6 +110,12 @@ export const engine = {
     this.leakGain.gain.value = 0;
     this.leakFilter = noiseBed(a, buf, this.leakGain, this.beds,
       {type:'bandpass', frequency:1400, q:0.6, rate:1.25});
+    this.leakPanner = typeof a.createStereoPanner==='function' ? a.createStereoPanner() : null;
+    if (this.leakPanner){
+      this.leakGain.disconnect();
+      this.leakGain.connect(this.leakPanner);
+      this.leakPanner.connect(this.beds);
+    }
     // gurgle: the same noise, lowpassed and breathing slowly
     const lg=noiseBed(a, buf, this.leakGain, null,
       {type:'lowpass', frequency:260, q:2, rate:0.55});

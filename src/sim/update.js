@@ -1,7 +1,7 @@
 import { emit, EVENT } from '../util/events.js';
 import { tickDoor } from './door.js';
 import { tickFlood } from './flood.js';
-import { tickLeakNoise, tickRepair } from './leaks.js';
+import { nearestOpenLeak, tickLeakNoise, tickRepair } from './leaks.js';
 import { NOISE } from '../config/constants.js';
 import { tickLifeforms } from './lifeforms.js';
 import { tickClock } from './clock.js';
@@ -9,17 +9,33 @@ import { combineMask, fadeRoomLight, scopeRoomLight, smoothMask, traceViewCone }
 import { tickRadarReveal } from './radar.js';
 import { tickLore } from './lore.js';
 import { tickBattery, tickMovement } from './plumber.js';
+import { soundBearing } from './noise.js';
 
 /* The mix. Sends the audio levels for this frame: the lifeform drone, the noise
    bed (the HUD's noise bar, so the speakers and the meter agree), and the leak
    bed (the leaks' total noise, quieter with distance). */
 export function tickAudio(state){
   const prox = Math.max(0, 1 - state.nearest/13);
-  emit(EVENT.sfx, 'drone', prox * (0.35 + state.seenBy*0.65));
+  const p = state.plumber;
+  let nearestLifeform = null, lifeformDist = Infinity;
+  for (const lf of state.lifeforms){
+    if (lf.state==='DORMANT' || lf.rise<=0.5) continue;
+    const d = Math.hypot(lf.x-p.x, lf.y-p.y);
+    if (d < lifeformDist){ nearestLifeform=lf; lifeformDist=d; }
+  }
+  const lifeformBearing = nearestLifeform
+    ? soundBearing(state.grid, p, nearestLifeform.x, nearestLifeform.y)
+    : {pan:0,walls:0};
+  emit(EVENT.sfx, 'drone', prox * (0.35 + state.seenBy*0.65), lifeformBearing.pan, lifeformBearing.walls);
   // The noise bed follows the loudest thing in earshot, which is the number the bar shows. The yellow fill on the bar is only the player's own share.
   // Ambient mix only: running raises footsteps, not the bed.
   emit(EVENT.sfx, 'noiseFloor', Math.max(state.ambientNoise, state.leakTotal)/NOISE.FULL_SCALE);
-  emit(EVENT.sfx, 'leakBed', state.leakTotal/NOISE.FULL_SCALE, state.leakDist);
+  const nearestLeak = nearestOpenLeak(state, p.x, p.y);
+  const leakBearing = nearestLeak
+    ? soundBearing(state.grid, p, nearestLeak.leak.sx+0.5, nearestLeak.leak.sy+0.5)
+    : {pan:0,walls:0};
+  emit(EVENT.sfx, 'leakBed', state.leakTotal/NOISE.FULL_SCALE, state.leakDist,
+    leakBearing.pan, leakBearing.walls);
 }
 
 /**

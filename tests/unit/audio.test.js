@@ -126,6 +126,29 @@ console.log('[23] audio — the graph reaches the destination');
       `the leak bed ignores distance (${near}, ${midD}, ${far}) — an open leak has to be somewhere you can walk toward`);
     t.assert(none===0, 'a building with no water in it still has water noise in the mix');
 
+    A.Audio_.leakBed(0.5, 0, -0.6, 0);
+    t.assert(A.Audio_.leakPanner.pan._scheduled===-0.6,
+      'the leak bed did not pan toward its source');
+    const clearFilter=A.Audio_.leakFilter.frequency._scheduled;
+    A.Audio_.leakBed(0.5, 0, 0.6, 1);
+    t.assert(A.Audio_.leakPanner.pan._scheduled===0.6,
+      'the leak bed did not update its pan smoothly toward a moving source');
+    t.assert(A.Audio_.leakGain.gain._scheduled<near && A.Audio_.leakFilter.frequency._scheduled<clearFilter,
+      'wall cover did not soften and dull the leak bed');
+
+    A.Audio_.drone(1, -0.5, 0); const clearDrone=A.Audio_.droneGain.gain._scheduled;
+    t.assert(A.Audio_.dronePanner.pan._scheduled===-0.5, 'the lifeform drone did not pan toward its source');
+    A.Audio_.drone(1, 0.5, 1);
+    t.assert(A.Audio_.dronePanner.pan._scheduled===0.5, 'the lifeform drone did not update its source direction');
+    t.assert(A.Audio_.droneGain.gain._scheduled<clearDrone,
+      'wall cover did not soften the lifeform drone');
+
+    const beforeDrip=global.__audioNodes.length;
+    A.Audio_.drip(1, 0.75, 1);
+    const dripPanner=global.__audioNodes.slice(beforeDrip).find(n=>n.kind==='pan');
+    t.assert(dripPanner && dripPanner.pan._scheduled===0.75,
+      'the leak drip did not pan toward its source');
+
     A.Audio_.silenceBeds();
     t.assert(gainOf(A.Audio_.floorGain)===0 && gainOf(A.Audio_.leakGain)===0,
       'silenceBeds left a bed open — update() has stopped, so nothing will close it');
@@ -412,5 +435,28 @@ console.log('[AUDIO] audioSession type playback on iOS Safari, harmless when abs
   }
   console.log('  audioSession set to playback when present, harmless when absent or throwing');
 }
+  t.done();
+});
+
+test('[AUDIO] positional voices remain audible without StereoPannerNode', () => {
+  const t = softAssert();
+  const ctx = fakeAudioContext();
+  ctx.createStereoPanner = undefined;
+  global.window.AudioContext = function(){ return ctx; };
+  A.Audio_.ctx = null; A.Audio_.ok = false;
+  A.Audio_.init();
+  t.assert(A.Audio_.dronePanner===null && A.Audio_.leakPanner===null,
+    'audio created panners when the browser does not support them');
+  let threw='';
+  try {
+    A.Audio_.drone(0.5, -0.8, 1);
+    A.Audio_.leakBed(0.5, 4, 0.8, 1);
+    A.Audio_.drip(0.5, 0.8, 1);
+  } catch(e){ threw=String(e && e.message); }
+  t.assert(!threw, `a positional voice failed without stereo panning: ${threw}`);
+  t.assert(A.Audio_.droneFilter._out.includes(A.Audio_.beds) && A.Audio_.leakGain._out.includes(A.Audio_.beds),
+    'the fallback route disconnected a continuous audio bed');
+  global.window.AudioContext = undefined;
+  A.Audio_.ctx = null; A.Audio_.ok = false;
   t.done();
 });

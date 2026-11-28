@@ -30,6 +30,15 @@ function noiseBurst(a, buffer, dest, {type, frequency, t, dur, peak, fadeAt=t+du
   s.start(t); s.stop(t+dur);
 }
 
+const WALL_GAIN_PER_STEP = 0.76; // A nearby cue stays audible through several walls while each wall still costs level.
+const WALL_FILTER_PER_STEP = 0.42; // A gradual cutoff shift dulls covered sources without changing their identity.
+const MAX_AUDIO_WALLS = 8; // Beyond this, extra attenuation would add little useful distinction.
+
+function clampPan(pan){ return Math.max(-1, Math.min(1, Number.isFinite(pan) ? pan : 0)); }
+function wallAttenuation(walls){
+  return Math.pow(WALL_GAIN_PER_STEP, Math.max(0, Math.min(MAX_AUDIO_WALLS, walls||0)));
+}
+
 export const voices = {
   /* How much louder a sound is for being a louder noise. Without it every voice
      had a fixed peak, and the two loudest actions (a sprint and a wrench) could
@@ -61,15 +70,20 @@ export const voices = {
       fadeAt:t+0.22, peak:0.08*vol*k});
   },
 
-  drip(vol){
+  drip(vol=1, pan=0, walls=0){
     if (!this.ok) return;
     const a=this.ctx, t=a.currentTime;
-    const g=tone(a, this.master, {type:'sine', f0:900+Math.random()*300, f1:180, t,
-      dur:0.15, frequencyDur:0.09, fadeAt:t+0.13, peak:0.08*vol});
+    const panner = typeof a.createStereoPanner==='function' ? a.createStereoPanner() : null;
+    const filter = a.createBiquadFilter(); filter.type='lowpass';
+    filter.frequency.value=1800/(1 + Math.max(0,walls)*WALL_FILTER_PER_STEP);
+    if (panner){ panner.pan.setTargetAtTime(clampPan(pan), t, 0.08); panner.connect(this.master); filter.connect(panner); }
+    else filter.connect(this.master);
+    const g=tone(a, filter, {type:'sine', f0:900+Math.random()*300, f1:180, t,
+      dur:0.15, frequencyDur:0.09, fadeAt:t+0.13, peak:0.08*vol*wallAttenuation(walls)});
     const del=a.createDelay(); del.delayTime.value=0.12;
     const fb=a.createGain(); fb.gain.value=0.3;
-    const eg=a.createGain(); eg.gain.value=0.4;
-    g.connect(del); del.connect(fb); fb.connect(del); del.connect(eg); eg.connect(this.master);
+    const eg=a.createGain(); eg.gain.value=0.4*wallAttenuation(walls);
+    g.connect(del); del.connect(fb); fb.connect(del); del.connect(eg); eg.connect(filter);
   },
 
   wrench(power){
@@ -178,13 +192,15 @@ export const voices = {
      part of the bar) and `dist` is the distance to the nearest one. The
      attenuation is squared so the leak is a direction you can walk toward and not
      a level that is always on. */
-  leakBed(total, dist){
+  leakBed(total, dist, pan=0, walls=0){
     if (!this.ok) return;
     const t=this.ctx.currentTime;
     const l=Math.max(0, Math.min(1, total||0));
     const near=Math.max(0, 1 - Math.max(0, dist==null?99:dist)/20);
-    this.leakGain.gain.setTargetAtTime(l*near*near*0.10, t, 0.12);
-    this.leakFilter.frequency.setTargetAtTime(1100 + near*2400, t, 0.15);
+    const wallCount=Math.max(0, walls||0);
+    this.leakGain.gain.setTargetAtTime(l*near*near*0.10*wallAttenuation(wallCount), t, 0.12);
+    this.leakFilter.frequency.setTargetAtTime((1100 + near*2400)/(1 + wallCount*WALL_FILTER_PER_STEP), t, 0.15);
+    if (this.leakPanner) this.leakPanner.pan.setTargetAtTime(clampPan(pan), t, 0.12);
   },
 
   /* Both beds off. For death and for leaving play, where update() stops running
@@ -196,12 +212,14 @@ export const voices = {
     this.leakGain.gain.setTargetAtTime(0, t, 0.2);
   },
 
-  drone(level){
+  drone(level, pan=0, walls=0){
     if (!this.ok) return;
     const a=this.ctx, t=a.currentTime;
-    const g = level * 0.16;
+    const wallCount=Math.max(0, walls||0);
+    const g = level * 0.16 * wallAttenuation(wallCount);
     this.droneGain.gain.setTargetAtTime(g, t, 0.35);
-    this.droneFilter.frequency.setTargetAtTime(140 + (1-level)*40 + 90*level, t, 0.4);
+    this.droneFilter.frequency.setTargetAtTime((140 + (1-level)*40 + 90*level)/(1 + wallCount*WALL_FILTER_PER_STEP), t, 0.4);
+    if (this.dronePanner) this.dronePanner.pan.setTargetAtTime(clampPan(pan), t, 0.35);
   },
   silence(){ if (this.ok) this.droneGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2); },
 

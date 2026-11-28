@@ -49,14 +49,17 @@ test('drip and leak bed distance use the nearest open standing spot', () => {
     tickLeakNoise(state, 1/60);
     assert.equal(state.leakDist, 0);
     assert.equal(state.plumber.dripT, 0.28);
-    assert.deepEqual(sounds, [['drip', 1]]);
+    assert.deepEqual(sounds[0], ['drip', 1, 0, 0]);
 
     state.plumber.x = 11.5;
     state.plumber.dripT = 0;
     tickLeakNoise(state, 1/60);
     assert.equal(state.leakDist, 1);
     assert.equal(state.plumber.dripT, 0.28 + 1/14*1.5);
-    assert.deepEqual(sounds[1], ['drip', 1 - 1/14]);
+    assert.equal(sounds[1][0], 'drip');
+    assert.equal(sounds[1][1], 1 - 1/14);
+    assert.equal(sounds[1][2], -1);
+    assert.equal(sounds[1][3], 0);
 
     state.plumber.x = 26.5;
     state.plumber.dripT = 0;

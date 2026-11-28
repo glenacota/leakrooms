@@ -72,6 +72,23 @@ export function wallSteps(grid, ax, ay, x, y){
   return steps;
 }
 
+/**
+ * Returns the horizontal direction and wall cover for an audio-only sound cue.
+ * @param {Uint8Array|null|undefined} grid
+ * @param {{x:number,y:number}} listener
+ * @param {number} x - source x in tiles.
+ * @param {number} y - source y in tiles.
+ * @returns {{pan:number,walls:number}}
+ */
+export function soundBearing(grid, listener, x, y){
+  const dx=x-listener.x, dy=y-listener.y;
+  const distance=Math.hypot(dx,dy);
+  return {
+    pan: distance ? Math.max(-1, Math.min(1, dx/distance)) : 0,
+    walls: grid ? wallSteps(grid, listener.x, listener.y, x, y) : 0,
+  };
+}
+
 /* Reacts to a sound that reached a lifeform:
      dormant   wakes up only if the sound is NOISE.LOUD
      walking   turns to investigate (SEARCH), or hunts if the sound is NOISE.LOUD

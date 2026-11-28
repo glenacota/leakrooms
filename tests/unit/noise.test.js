@@ -2,12 +2,66 @@ import test from 'node:test';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
 import { on, off } from '../../src/util/events.js';
-import { TILE_TYPES, LEAK, MOVEMENT, NOISE, WALL } from '../../src/config/constants.js';
+import { MAP, TILE_TYPES, LEAK, MOVEMENT, NOISE, WALL } from '../../src/config/constants.js';
+import { soundBearing } from '../../src/sim/noise.js';
+import { tickAudio } from '../../src/sim/update.js';
 
 const { A, G, els, calls } = await loadGame();
 const buildFloor = A.buildFloor;
 const update = A.update;
 const keys = A.keys;
+
+test('audio bearing points left and right and counts wall cover', () => {
+  const t = softAssert();
+  const grid = new Uint8Array(MAP.WIDTH_TILES*MAP.HEIGHT_TILES);
+  grid.fill(TILE_TYPES.FLOOR);
+  const listener = {x:10.5,y:10.5};
+  const east = soundBearing(grid, listener, 14.5, 10.5);
+  const west = soundBearing(grid, listener, 6.5, 10.5);
+  const north = soundBearing(grid, listener, 10.5, 6.5);
+  t.assert(east.pan===1 && west.pan===-1,
+    `horizontal sources pan ${east.pan} and ${west.pan}, expected right and left`);
+  t.assert(north.pan===0, `a vertically aligned source pans ${north.pan}, expected center`);
+
+  grid[10*MAP.WIDTH_TILES+12] = TILE_TYPES.WALL;
+  const covered = soundBearing(grid, listener, 14.5, 10.5);
+  t.assert(covered.walls===1, `one wall produces ${covered.walls} wall steps`);
+  t.done();
+});
+
+test('audio mix sends nearest leak and active lifeform bearings', () => {
+  const t = softAssert();
+  const grid = new Uint8Array(MAP.WIDTH_TILES*MAP.HEIGHT_TILES);
+  grid.fill(TILE_TYPES.FLOOR);
+  grid[10*MAP.WIDTH_TILES+12] = TILE_TYPES.WALL;
+  const sounds = [];
+  const unsubscribe = on('sfx', (...args) => sounds.push(args));
+  try {
+    tickAudio({
+      grid,
+      plumber:{x:10.5,y:10.5},
+      nearest:4,
+      seenBy:0,
+      lifeforms:[
+        {x:6.5,y:10.5,state:'WALK',rise:1},
+        {x:10.5,y:12.5,state:'DORMANT',rise:0},
+      ],
+      leaks:[{sx:14,sy:10,fixed:false}],
+      leakTotal:0.2,
+      leakDist:4,
+      ambientNoise:0,
+    });
+  } finally {
+    unsubscribe();
+  }
+  const drone=sounds.find(args=>args[0]==='drone');
+  const leak=sounds.find(args=>args[0]==='leakBed');
+  t.assert(drone && drone[2]===-1 && drone[3]===0,
+    `nearest awake lifeform bearing is ${drone?.slice(2)}`);
+  t.assert(leak && leak[3]===1 && leak[4]===1,
+    `nearest leak bearing and wall cover are ${leak?.slice(2)}`);
+  t.done();
+});
 
 test('noise decay lowers meters and keeps peak above current noise', () => {
   const t = softAssert();

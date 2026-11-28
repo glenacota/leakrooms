@@ -1,7 +1,7 @@
 import { LEAK, MAP, NOISE } from '../config/constants.js';
 import { REPAIR_TIME } from '../config/tuning.js';
 import { emit, EVENT } from '../util/events.js';
-import { sustainedNoise } from './noise.js';
+import { soundBearing, sustainedNoise } from './noise.js';
 
 const REPAIR_SPARK_INTERVAL = 0.5; // Replenish before the previous cluster fades.
 
@@ -16,6 +16,7 @@ const REPAIR_SPARK_INTERVAL = 0.5; // Replenish before the previous cluster fade
  *   leakPower: number,
  *   leakTotal: number,
  *   leakDist: number,
+ *   grid: Uint8Array,
  *   stat: {noises:number, deaths:number, sealed:number},
  *   atLeak: boolean
  * }} LeakState
@@ -157,7 +158,8 @@ export function tickLeakNoise(leakState, dt){
       if (p.dripT <= 0){
         // At least 0.28 s between drips. A faster rhythm sounds like a machine gun and not a leak.
         p.dripT = Math.max(0.28, 0.28 + Math.min(1, ld/14)*1.5);
-        emit(EVENT.sfx, 'drip', 1 - Math.min(1, ld/14));
+        const bearing = soundBearing(leakState.grid, p, near.leak.sx+0.5, near.leak.sy+0.5);
+        emit(EVENT.sfx, 'drip', 1 - Math.min(1, ld/14), bearing.pan, bearing.walls);
       }
     }
   } else {
