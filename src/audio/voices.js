@@ -234,5 +234,5 @@ export const voices = {
    test does not treat it as one. */
 export function play(name, ...args){
   const voice = voices[name];
-  if (typeof voice === 'function') voice.apply(voices, args);
+  if (typeof voice === 'function') voice.apply(this, args);
 }

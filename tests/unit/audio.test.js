@@ -2,6 +2,8 @@ import test from 'node:test';
 import { fakeAudioContext } from '../helpers/stubs.js';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
+import { emit, EVENT } from '../../src/util/events.js';
+import { play, voices } from '../../src/audio/voices.js';
 
 const { A } = await loadGame();
 
@@ -226,6 +228,62 @@ console.log('[23] audio — the graph reaches the destination');
   console.log(`  ${global.__audioNodes.length} nodes built, all reaching the destination; `+
     `${oneShots.length} one-shots wired; muted to ${A.Audio_.masterVol}, no-context path is a no-op`);
   global.window.AudioContext = undefined;
+}
+  t.done();
+});
+
+/* ============ TEST 24: the sfx bus drives voices through the engine =========
+   The sim emits `EVENT.sfx` and bindSfx forwards it to `play()`. The old code
+   hardcoded `voice.apply(voices, args)`, so `this` inside every voice was the
+   `voices` object — which has no `ok`, `ctx`, `master` or `noise` — and every
+   step, radar clink, repair wrench, drip and seal went silent without throwing.
+   This pins the contract: an sfx event must synthesize, and `play()` must be
+   invoked with the engine as `this`. */
+test('[24] audio — the sfx bus builds voices with the engine as `this`', () => {
+  const t = softAssert();
+console.log('[24] audio — the sfx bus builds voices with the engine as `this`');
+{
+  const ctx = fakeAudioContext();
+  global.window.AudioContext = function(){ return ctx; };
+  A.Audio_.ctx = null; A.Audio_.ok = false;
+  A.Audio_.init();
+
+  const reaches = (start, dest)=>{
+    const seen = new Set(), q = [start];
+    while (q.length){
+      const n = q.pop();
+      if (n===dest || (n && n._mod)) return true;
+      if (!n || seen.has(n)) continue;
+      seen.add(n);
+      for (const o of (n._out||[])) q.push(o);
+    }
+    return false;
+  };
+
+  const n0 = global.__audioNodes.length;
+  /* routing through the bus, exactly as bindSfx does: play.call(Audio_, ...). */
+  emit(EVENT.sfx, 'step', 1, 0.22);
+  emit(EVENT.sfx, 'seal');
+  emit(EVENT.sfx, 'wrench', 1);
+  emit(EVENT.sfx, 'drip', 0.5);
+  const made = global.__audioNodes.length - n0;
+  t.assert(made > 0, `the sfx bus built no nodes — play() routed without the engine`);
+  const dead = global.__audioNodes.slice(n0).filter(n=>!reaches(n, ctx.destination));
+  t.assert(dead.length===0, `${dead.length} sfx nodes reach nothing — silent on the bus`);
+
+  /* passing the engine as `this` builds a voice ... */
+  const n2 = global.__audioNodes.length;
+  play.call(A.Audio_, 'step', 1, 0.22);
+  t.assert(global.__audioNodes.length > n2, 'play.call(Audio_, ...) did not drive the voice');
+
+  /* ... while passing anything else is a silent no-op: this pins the original
+     bug shape (this.ok is undefined -> every voice returns on its first line). */
+  const n3 = global.__audioNodes.length;
+  play.call(voices, 'step', 1, 0.22);
+  t.assert(global.__audioNodes.length === n3, 'play() with a non-engine `this` built a voice');
+
+  global.window.AudioContext = undefined;
+  A.Audio_.ctx = null; A.Audio_.ok = false;
 }
   t.done();
 });
