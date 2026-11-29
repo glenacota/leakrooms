@@ -174,6 +174,20 @@ export const voices = {
     s.start(t); s.stop(t+1.6);
   },
 
+  busted(){
+    if (!this.ok) return;
+    const a=this.ctx, t=a.currentTime;
+    tone(a, this.master, {type:'triangle', f0:118, f1:44, t, dur:0.22, peak:0.83});
+    noiseBurst(a, this.noise, this.master, {type:'highpass', frequency:6200, t, dur:0.09, peak:0.72});
+    for (let i=0;i<5;i++){
+      const st=t+0.08+i*0.045;
+      tone(a, this.master, {type:'square', f0:740-i*75, f1:260, t:st, dur:0.12,
+        fadeAt:st+0.1, peak:0.15, frequencyDur:0.1});
+    }
+    noiseBurst(a, this.noise, this.master, {type:'lowpass', frequency:1700, t:t+0.12,
+      dur:0.38, peak:0.15});
+  },
+
   door(power){
     if (!this.ok) return;
     const a=this.ctx, t=a.currentTime, k=this.powerVol(power);

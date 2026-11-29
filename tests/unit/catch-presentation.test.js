@@ -1,6 +1,7 @@
 import test from 'node:test';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
+import { on, EVENT } from '../../src/util/events.js';
 import {
   CATCH_MS, CATCH_SKIP_GRACE_MS, CATCH_ZOOM_MAX, beginCatchPresentation, catchDue, catchPresenting,
   catchProgress, catchSkippable, catchZoomScale, endCatchPresentation,
@@ -43,6 +44,27 @@ function floorInPlay(){
   A.lives = 3;
   A.floorIdx = 0;
 }
+
+test('[death] caught and out-of-air deaths play the wall strike voice', () => {
+  const t = softAssert();
+  const sounds=[];
+  const unsubscribe=on(EVENT.sfx, name => sounds.push(name));
+  try {
+    floorInPlay();
+    A.caught();
+    t.assert(sounds.includes('busted'), 'a catch did not play the wall strike sound');
+    t.assert(!sounds.includes('sting'), 'a catch still plays the shared warning sting');
+
+    sounds.length=0;
+    floorInPlay();
+    A.outOfTime();
+    t.assert(sounds.includes('busted'), 'running out of air did not play the wall strike sound');
+    t.assert(!sounds.includes('sting'), 'running out of air still plays the shared warning sting');
+  } finally {
+    unsubscribe();
+  }
+  t.done();
+});
 
 test('[catch] a catch holds the death card until the beat ends', () => {
   const t = softAssert();

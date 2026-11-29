@@ -121,7 +121,7 @@ export function lose(cause){
   G.stat.deaths++;
   runStat.deaths++;
   setLives(lives-1);
-  emit(EVENT.sfx, 'sting');
+  emit(EVENT.sfx, 'busted');
   /* A catch plays a short beat before the death card (see revealDeath). Running out of air does not. */
   if (cause === DEATH_CAUSE.CAUGHT) beginCatchPresentation();
   transition('dead');
