@@ -93,8 +93,8 @@ export const engine = {
     this.floorFilter = noiseBed(a, buf, this.floorGain, this.beds,
       {type:'lowpass', frequency:200, q:0.7, rate:0.5});
     // A slow LFO on the gain, so the bed pulses like footsteps
-    const slfo=a.createOscillator(); slfo.frequency.value=2.2;
-    const slg=a.createGain(); slg.gain.value=0.03;
+    const slfo=a.createOscillator(); slfo.frequency.value=0.01;
+    const slg=a.createGain(); slg.gain.value=0.001;
     slfo.connect(slg); slg.connect(this.floorGain.gain); slfo.start();
     // The pressure under it: inaudible while you walk, there when you wrench
     const fr=a.createOscillator(); fr.type='sine'; fr.frequency.value=74;

@@ -196,7 +196,7 @@ export const voices = {
     if (!this.ok) return;
     const t=this.ctx.currentTime;
     const l=Math.max(0, Math.min(1, level||0));
-    this.floorGain.gain.setTargetAtTime(l*l*0.07, t, 0.06);
+    this.floorGain.gain.setTargetAtTime(l*l*0.007, t, 0.06);
     this.floorFilter.frequency.setTargetAtTime(800 + l*1200, t, 0.1);
   },
 
