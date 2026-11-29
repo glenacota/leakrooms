@@ -59,6 +59,9 @@ export const voices = {
     const a=this.ctx, t=a.currentTime, k=this.powerVol(power);
     tone(a, this.master, {type:'sine', f0:80, f1:40, t, dur:0.1, frequencyDur:0.08,
       fadeAt:t+0.09, peak:0.12*vol*k});
+    // A 35 ms contact tick reads as a shoe strike; its low peak leaves the body tone in front.
+    noiseBurst(a, this.noise, this.master, {type:'highpass', frequency:1500+Math.max(0,power||0)*700,
+      t, dur:0.035, peak:0.014*vol*k});
   },
 
   splash(vol, power){
@@ -68,6 +71,9 @@ export const voices = {
       fadeAt:t+0.25, peak:0.10*vol*k});
     tone(a, this.master, {type:'sine', f0:70, f1:40, t, dur:0.25, frequencyDur:0.2,
       fadeAt:t+0.22, peak:0.08*vol*k});
+    // A short bright slap sits above the existing low splash so wet steps read as water.
+    noiseBurst(a, this.noise, this.master, {type:'highpass', frequency:1450, t, dur:0.08,
+      peak:0.022*vol*k});
   },
 
   drip(vol=1, pan=0, walls=0){
@@ -93,6 +99,9 @@ export const voices = {
       const st=t+i*0.09;
       tone(a, this.master, {type:'square', f0:1200, t:st, dur:0.06,
         fadeAt:st+0.05, peak:0.07*k, frequencyValue:true});
+      // The brief metal tick stays below each clack and keeps the five-hit rhythm unchanged.
+      noiseBurst(a, this.noise, this.master, {type:'highpass', frequency:2100, t:st,
+        dur:0.035, peak:0.018*k});
     }
   },
 
@@ -165,6 +174,9 @@ export const voices = {
   door(power){
     if (!this.ok) return;
     const a=this.ctx, t=a.currentTime, k=this.powerVol(power);
+    // A low pressure scrape bridges the existing quarter-second clacks without masking them.
+    noiseBurst(a, this.noise, this.master, {type:'bandpass', frequency:360, t,
+      dur:0.42, fadeAt:t+0.4, peak:0.028*k});
     for(let i=0;i<3;i++){
       const st=t+i*0.25;
       tone(a, this.master, {type:'square', f0:120, t:st, dur:0.15,

@@ -171,8 +171,39 @@ console.log('[23] audio — the graph reaches the destination');
     const sprint = peak(()=>A.Audio_.step(1, A.NOISE.SPRINT));
     t.assert(sprint > walk*1.5,
       `a sprinting footstep peaks at ${(sprint/walk).toFixed(2)}x a walking one — the mix does not know you are running`);
+    const contactFrequency = power => {
+      const n0=global.__audioNodes.length;
+      A.Audio_.step(1, power);
+      const contact=global.__audioNodes.slice(n0).find(n=>n.kind==='biquad' && n.type==='highpass');
+      return contact?.frequency.value;
+    };
+    t.assert(contactFrequency(A.NOISE.SPRINT)>contactFrequency(0.22),
+      'sprinting does not brighten the shoe-contact texture');
+
+    const splashStart=global.__audioNodes.length;
+    A.Audio_.splash(1, 0.3);
+    const splashNodes=global.__audioNodes.slice(splashStart);
+    const splashFilters=splashNodes.filter(n=>n.kind==='biquad');
+    const splashGains=splashNodes.filter(n=>n.kind==='gain');
+    t.assert(splashFilters.some(n=>n.type==='highpass' && n.frequency.value===1450),
+      'wading has no bright water-contact transient');
+    t.assert(splashGains[2]?.gain._hist[0]<splashGains[0]?.gain._hist[0],
+      'the new splash transient is louder than the existing water body');
+
     const wrench = peak(()=>A.Audio_.wrench(A.NOISE.REPAIR));
+    const wrenchStart=global.__audioNodes.length;
+    A.Audio_.wrench(A.NOISE.REPAIR);
+    const wrenchClicks=global.__audioNodes.slice(wrenchStart).filter(n=>n.kind==='biquad' && n.frequency.value===2100);
+    t.assert(wrenchClicks.length===5, `wrench has ${wrenchClicks.length} metal ticks, expected one per clack`);
     const door   = peak(()=>A.Audio_.door(A.NOISE.DOOR));
+    const doorStart=global.__audioNodes.length;
+    A.Audio_.door(A.NOISE.DOOR);
+    const doorNodes=global.__audioNodes.slice(doorStart);
+    t.assert(doorNodes.some(n=>n.kind==='biquad' && n.type==='bandpass' && n.frequency.value===360),
+      'door cycling has no low mechanical scrape');
+    const doorGains=doorNodes.filter(n=>n.kind==='gain');
+    t.assert(doorGains[0]?.gain._hist[0]<doorGains[1]?.gain._hist[0],
+      'the mechanical scrape is louder than the door clack');
     t.assert(wrench > walk, 'the wrench is quieter than a footstep');
     t.assert(door >= wrench, 'cycling the door is quieter than the wrench');
   }
