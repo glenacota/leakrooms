@@ -33,6 +33,9 @@ function noiseBurst(a, buffer, dest, {type, frequency, t, dur, peak, fadeAt=t+du
 const WALL_GAIN_PER_STEP = 0.76; // A nearby cue stays audible through several walls while each wall still costs level.
 const WALL_FILTER_PER_STEP = 0.42; // A gradual cutoff shift dulls covered sources without changing their identity.
 const MAX_AUDIO_WALLS = 8; // Beyond this, extra attenuation would add little useful distinction.
+const DRONE_ALERT_RATE_HZ = 1.6; // Adds a quicker pulse at HUNT while keeping SEARCH below an alarm rhythm.
+const DRONE_ALERT_SWING_HZ = 16; // Small cutoff movement makes the existing drone restless without changing its pitch range much.
+const DRONE_ALERT_CUTOFF_HZ = 24; // A slight upward shift gives urgent states a little more edge.
 
 function clampPan(pan){ return Math.max(-1, Math.min(1, Number.isFinite(pan) ? pan : 0)); }
 function wallAttenuation(walls){
@@ -224,13 +227,16 @@ export const voices = {
     this.leakGain.gain.setTargetAtTime(0, t, 0.2);
   },
 
-  drone(level, pan=0, walls=0){
+  drone(level, pan=0, walls=0, alertness=0){
     if (!this.ok) return;
     const a=this.ctx, t=a.currentTime;
     const wallCount=Math.max(0, walls||0);
+    const urgency=Math.max(0, Math.min(1, Number.isFinite(alertness) ? alertness : 0));
     const g = level * 0.16 * wallAttenuation(wallCount);
     this.droneGain.gain.setTargetAtTime(g, t, 0.35);
-    this.droneFilter.frequency.setTargetAtTime((140 + (1-level)*40 + 90*level)/(1 + wallCount*WALL_FILTER_PER_STEP), t, 0.4);
+    this.droneFilter.frequency.setTargetAtTime((140 + (1-level)*40 + 90*level + urgency*DRONE_ALERT_CUTOFF_HZ)/(1 + wallCount*WALL_FILTER_PER_STEP), t, 0.4);
+    this.dronePulse.frequency.setTargetAtTime(0.55 + urgency*DRONE_ALERT_RATE_HZ, t, 0.35);
+    this.dronePulseGain.gain.setTargetAtTime(urgency*DRONE_ALERT_SWING_HZ, t, 0.35);
     if (this.dronePanner) this.dronePanner.pan.setTargetAtTime(clampPan(pan), t, 0.35);
   },
   silence(){ if (this.ok) this.droneGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2); },

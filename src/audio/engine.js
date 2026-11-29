@@ -15,6 +15,7 @@ export const engine = {
   ctx:null, ok:false,
   droneGain:null, droneFilter:null,
   dronePanner:null,
+  dronePulse:null, dronePulseGain:null,
   // The two continuous noise beds. See noiseFloor() and leakBed() in voices.js.
   floorGain:null, floorFilter:null,
   leakGain:null, leakFilter:null,
@@ -73,6 +74,12 @@ export const engine = {
     this.droneGain.gain.value = 0;
     this.droneFilter = a.createBiquadFilter();
     this.droneFilter.type='lowpass'; this.droneFilter.frequency.value=180;
+    this.dronePulse = a.createOscillator();
+    this.dronePulse.frequency.value=0.55; // A slow base cycle keeps the idle drone from reading as an alarm.
+    this.dronePulseGain = a.createGain(); this.dronePulseGain.gain.value=0;
+    this.dronePulse.connect(this.dronePulseGain);
+    this.dronePulseGain.connect(this.droneFilter.frequency);
+    this.dronePulse.start();
     this.droneGain.connect(this.droneFilter);
     this.dronePanner = typeof a.createStereoPanner==='function' ? a.createStereoPanner() : null;
     if (this.dronePanner){ this.droneFilter.connect(this.dronePanner); this.dronePanner.connect(this.beds); }

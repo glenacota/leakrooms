@@ -47,7 +47,7 @@ export const EVENT = Object.freeze({
 export const EVENT_CONTRACTS = Object.freeze({
   [EVENT.sfx]: {
     purpose: 'Play a named audio voice.',
-    args: '[name: string, ...voiceArgs: number[]]; voice arguments depend on name. `drone` adds pan and wall count after level; `leakBed` adds pan and wall count after total and distance; `drip` adds pan and wall count after volume.',
+    args: '[name: string, ...voiceArgs: number[]]; voice arguments depend on name. `drone` adds pan, wall count, and alertness after level; `leakBed` adds pan and wall count after total and distance; `drip` adds pan and wall count after volume.',
     producers: [
       'src/sim/update.js', 'src/sim/plumber.js', 'src/sim/leaks.js',
       'src/sim/door.js', 'src/sim/noise.js', 'src/sim/clock.js',

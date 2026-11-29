@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
-import { on, off } from '../../src/util/events.js';
+import { on, off, EVENT } from '../../src/util/events.js';
 import { MAP, TILE_TYPES, LEAK, MOVEMENT, NOISE, WALL } from '../../src/config/constants.js';
 import { soundBearing } from '../../src/sim/noise.js';
 import { tickAudio } from '../../src/sim/update.js';
@@ -35,7 +35,7 @@ test('audio mix sends nearest leak and active lifeform bearings', () => {
   grid.fill(TILE_TYPES.FLOOR);
   grid[10*MAP.WIDTH_TILES+12] = TILE_TYPES.WALL;
   const sounds = [];
-  const unsubscribe = on('sfx', (...args) => sounds.push(args));
+  const unsubscribe = on(EVENT.sfx, (...args) => sounds.push(args));
   try {
     tickAudio({
       grid,
@@ -58,8 +58,44 @@ test('audio mix sends nearest leak and active lifeform bearings', () => {
   const leak=sounds.find(args=>args[0]==='leakBed');
   t.assert(drone && drone[2]===-1 && drone[3]===0,
     `nearest awake lifeform bearing is ${drone?.slice(2)}`);
+  t.assert(drone[4]===0, `wandering lifeform alertness is ${drone?.[4]}, expected 0`);
   t.assert(leak && leak[3]===1 && leak[4]===1,
     `nearest leak bearing and wall cover are ${leak?.slice(2)}`);
+  t.done();
+});
+
+test('audio drone alertness follows the nearest lifeform state', () => {
+  const t = softAssert();
+  const grid = new Uint8Array(MAP.WIDTH_TILES*MAP.HEIGHT_TILES);
+  grid.fill(TILE_TYPES.FLOOR);
+  const sounds = [];
+  const unsubscribe = on(EVENT.sfx, (...args) => sounds.push(args));
+  const state = {
+    grid, plumber:{x:10.5,y:10.5}, nearest:2, seenBy:0,
+    lifeforms:[{x:12.5,y:10.5,rise:1,state:'WALK'}],
+    leaks:[], leakTotal:0, leakDist:99, ambientNoise:0,
+  };
+  const readAlertness = lifeformState => {
+    sounds.length=0;
+    state.lifeforms[0].state=lifeformState;
+    state.nearest=lifeformState==='DORMANT' ? 99 : 2;
+    tickAudio(state);
+    return sounds.find(args=>args[0]==='drone')?.[4];
+  };
+  try {
+    const walk=readAlertness('WALK');
+    const rising=readAlertness('RISING');
+    const search=readAlertness('SEARCH');
+    const hunt=readAlertness('HUNT');
+    const dormant=readAlertness('DORMANT');
+    t.assert(walk===0 && rising===0.25 && search===0.55 && hunt===1,
+      `drone alertness levels are ${walk}, ${rising}, ${search}, ${hunt}`);
+    t.assert(dormant===0, `dormant lifeform alertness is ${dormant}, expected no cue`);
+    t.assert(sounds.find(args=>args[0]==='drone')?.[1]===0,
+      'a dormant lifeform keeps the distance-driven drone audible');
+  } finally {
+    unsubscribe();
+  }
   t.done();
 });
 

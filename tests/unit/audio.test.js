@@ -143,6 +143,19 @@ console.log('[23] audio — the graph reaches the destination');
     t.assert(A.Audio_.droneGain.gain._scheduled<clearDrone,
       'wall cover did not soften the lifeform drone');
 
+    A.Audio_.drone(1, 0, 0, 0);
+    const calmRate=A.Audio_.dronePulse.frequency._scheduled;
+    const calmSwing=A.Audio_.dronePulseGain.gain._scheduled;
+    const calmCutoff=A.Audio_.droneFilter.frequency._scheduled;
+    A.Audio_.drone(1, 0, 0, 1);
+    t.assert(A.Audio_.dronePulse.frequency._scheduled>calmRate &&
+      A.Audio_.dronePulseGain.gain._scheduled>calmSwing &&
+      A.Audio_.droneFilter.frequency._scheduled>calmCutoff,
+      'the lifeform drone does not become more restless as alertness rises');
+    A.Audio_.drone(0, 0, 0, 1);
+    t.assert(A.Audio_.droneGain.gain._scheduled===0,
+      'drone alertness made a zero-distance-level source audible');
+
     const beforeDrip=global.__audioNodes.length;
     A.Audio_.drip(1, 0.75, 1);
     const dripPanner=global.__audioNodes.slice(beforeDrip).find(n=>n.kind==='pan');

@@ -11,6 +11,9 @@ import { tickLore } from './lore.js';
 import { tickBattery, tickMovement } from './plumber.js';
 import { soundBearing } from './noise.js';
 
+// The spacing keeps wandering restrained, searching noticeable, and hunting unmistakable.
+const DRONE_ALERTNESS = Object.freeze({ RISING:0.25, WALK:0, SEARCH:0.55, HUNT:1 });
+
 /* The mix. Sends the audio levels for this frame: the lifeform drone, the noise
    bed (the HUD's noise bar, so the speakers and the meter agree), and the leak
    bed (the leaks' total noise, quieter with distance). */
@@ -26,7 +29,9 @@ export function tickAudio(state){
   const lifeformBearing = nearestLifeform
     ? soundBearing(state.grid, p, nearestLifeform.x, nearestLifeform.y)
     : {pan:0,walls:0};
-  emit(EVENT.sfx, 'drone', prox * (0.35 + state.seenBy*0.65), lifeformBearing.pan, lifeformBearing.walls);
+  const alertness = nearestLifeform ? (DRONE_ALERTNESS[nearestLifeform.state]||0) : 0;
+  emit(EVENT.sfx, 'drone', prox * (0.35 + state.seenBy*0.65),
+    lifeformBearing.pan, lifeformBearing.walls, alertness);
   // The noise bed follows the loudest thing in earshot, which is the number the bar shows. The yellow fill on the bar is only the player's own share.
   // Ambient mix only: running raises footsteps, not the bed.
   emit(EVENT.sfx, 'noiseFloor', Math.max(state.ambientNoise, state.leakTotal)/NOISE.FULL_SCALE);
