@@ -8,8 +8,8 @@ export function paintTrainingPause(){
   const done = isTrainingFinished();
   set('tp-title', done ? 'TRAINING COMPLETE' : 'TRAINING PAUSED');
   set('tp-sub', done
-    ? 'Management is pleased. Nobody was lost. Please do not make this a habit.'
-    : 'Your progress in training is kept.');
+    ? 'Training complete. You are now cleared to encounter these conditions without supervision.'
+    : 'Training is a safe place to make mistakes. Please keep mistakes within the training area.');
   const resume = document.getElementById('btn-tp-resume');
   if (resume) resume.hidden = done;
 }

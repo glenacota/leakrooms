@@ -392,25 +392,24 @@
     </div>
   </div>
 
-  <!-- ------------ DEATH SCREEN ------------ -->
   <!-- ------------ TRAINING PAUSE ------------
        Shown instead of the binder during a training shift. Paused: resume, start a shift, or the menu.
        Completed (after the door): the compliment, and only START A SHIFT and MAIN MENU. -->
   <div id="screen-training-pause" class="screen" hidden>
     <div class="order-wrap end-wrap">
       <div class="tape">
-        <h2 class="bad">TRAINING</h2>
         <h1 id="tp-title">TRAINING PAUSED</h1>
-        <p class="sub" id="tp-sub">Your progress in training is kept.</p>
+        <p class="sub" id="tp-sub">Training is a safe place to make mistakes. Please keep mistakes within the training area.</p>
       </div>
       <div class="order-cta">
-        <button id="btn-tp-resume" class="btn touch-target--primary">RESUME TRAINING</button>
+        <button id="btn-tp-resume" class="btn touch-target--primary">RESUME</button>
         <button id="btn-tp-shift" class="btn--ghost touch-target">START A SHIFT</button>
-        <button id="btn-tp-menu" class="btn--ghost touch-target">MAIN MENU</button>
+        <button id="btn-tp-menu" class="btn--ghost btn--danger touch-target">EXIT</button>
       </div>
     </div>
   </div>
 
+  <!-- ------------ DEATH SCREEN ------------ -->
   <div id="screen-dead" class="screen" hidden>
     <div class="order-wrap end-wrap" id="dead-wrap">
       <div class="tape" id="dead-tape">
