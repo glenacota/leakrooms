@@ -14,11 +14,12 @@ export let HUNT_STEP = 0.34;
 /**
  * Copies a difficulty preset into the live tuning values.
  *
- * @param {object} d - One difficulty preset.
+ * @param {{clock: number, repairTime: number, huntBase: number, huntStep: number}} preset
+ *   Difficulty values copied into the live tuning exports.
  */
-export function applyDifficulty(d){
-  FLOOR_CLOCK = d.clock;
-  REPAIR_TIME = d.repairTime;
-  HUNT_BASE = d.huntBase;
-  HUNT_STEP = d.huntStep;
+export function applyDifficulty(preset) {
+  FLOOR_CLOCK = preset.clock;
+  REPAIR_TIME = preset.repairTime;
+  HUNT_BASE = preset.huntBase;
+  HUNT_STEP = preset.huntStep;
 }

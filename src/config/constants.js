@@ -14,7 +14,7 @@ export const TILE_TYPES = Object.freeze({
 });
 
 export const WALL = Object.freeze({
-  FACE_HEIGHT_PX: MAP.TILE_SIZE_PX*0.8,
+  FACE_HEIGHT_PX: MAP.TILE_SIZE_PX * 0.8,
   // Centres stay clear while sprites overlap wall faces.
   OVERLAP_TILES: 0.15,
   MIN_THICKNESS_TILES: 2,
@@ -24,7 +24,7 @@ export const DOOR = Object.freeze({
   HOLD_SECONDS: 0.5,
   AJAR_FRACTION: 0.34,
   SWING_EASE_PER_SECOND: 6,
-  REACH: 1.25
+  REACH: 1.25,
 });
 
 export const MOVEMENT = Object.freeze({
@@ -90,7 +90,7 @@ export const WATER = Object.freeze({
   TILE_RISE_SECONDS: 14.0,
   TILE_FALL_SECONDS: 2.0,
   DRAW_THRESHOLD: 0.015,
-  EDGE_THRESHOLD: 0.015*0.8,
+  EDGE_THRESHOLD: 0.015 * 0.8,
 });
 
 export const ROOM_LIGHT = Object.freeze({
@@ -106,7 +106,7 @@ export const ROOM_LIGHT = Object.freeze({
 export const VISION = Object.freeze({
   // 200 degrees leaves 80 degrees behind the facing direction.
   DEGREES: 200,
-  HALF_RADIANS: 200*Math.PI/360,
+  HALF_RADIANS: 200 * Math.PI / 360,
   RAYS: 240,
   RANGE_TILES: 34,
   MID_TILE_FRACTION: 0.48,
