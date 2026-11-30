@@ -151,10 +151,12 @@ export function castFan(out, ox, oy, facing, halfAngle, range, rays, gain, fall,
  */
 export function traceViewCone(visionState, plumber, radar, force){
   const tx=Math.floor(plumber.x), ty=Math.floor(plumber.y);
-  // The radar state is part of the pose: pressing R while standing still must retrace.
-  if (!force && plumber.x===visionState.coneX && plumber.y===visionState.coneY && plumber.face===visionState.coneFace && radar===visionState.coneRadar)
+  // Retrace only when the plumber crosses a tile boundary, turns, or toggles
+  // the radar. Within a tile the mask target is unchanged, and smoothMask()
+  // eases any target change over a few steps instead of flickering.
+  if (!force && tx===visionState.coneX && ty===visionState.coneY && plumber.face===visionState.coneFace && radar===visionState.coneRadar)
     return false;
-  visionState.coneX=plumber.x; visionState.coneY=plumber.y; visionState.coneFace=plumber.face; visionState.coneRadar=radar;
+  visionState.coneX=tx; visionState.coneY=ty; visionState.coneFace=plumber.face; visionState.coneRadar=radar;
 
   visionState.coneArr.fill(0);
 
