@@ -8,7 +8,9 @@
 
 import { G } from '../sim/state.js';
 import { SETTINGS } from '../settings/store.js';
-import { clockText, lives, runLives } from '../game/run.js';
+import { clockText, isTraining, lives, runLives } from '../game/run.js';
+import { currentStepNumber } from '../game/training.js';
+import { TRAINING_STEPS } from '../config/training-steps.js';
 import { buildHudSnap, hudVisibility } from './touch-hud-rules.js';
 import { on, EVENT } from '../util/events.js';
 
@@ -20,6 +22,7 @@ export const HUD = {
   airBar: document.getElementById('air-bar'),
   vLeaks: document.getElementById('val-leaks'),
   vLives: document.getElementById('val-lives'),
+  lblCrew: document.getElementById('lbl-crew'),
   hud: document.getElementById('hud')
 };
 const AIR_SEGMENTS = 20;
@@ -193,6 +196,9 @@ function hudSet(el, key, prop, val){
   else if (prop === 'html') el.innerHTML = val;
   else el.style[prop] = val;
 }
+function setText(el, text){
+  if (el && el.textContent !== text) el.textContent = text;
+}
 export function hudFlag(el, key, cls, on){
   if (!el || hudCache[key] === on) return;
   hudCache[key] = on;
@@ -221,7 +227,16 @@ export function updateHUD(){
   }
   /* innerHTML is used here because the pips are small HTML spans, and the
      cache above means it is only parsed when a crew member is lost. */
-  hudSet(HUD.vLives, 'vLives', 'html', livesHTML());
+  /* ---------- Crew row ----------
+     A training shift shows its lesson count in the CREW row, so the HUD never
+     suggests that crew can be lost. The label set stays CREW/LEAKS. */
+  if (isTraining()){
+    setText(HUD.lblCrew, 'TRAINING');
+    hudSet(HUD.vLives, 'vLives', 'text', `${currentStepNumber()}/${TRAINING_STEPS.length}`);
+  } else {
+    setText(HUD.lblCrew, 'CREW');
+    hudSet(HUD.vLives, 'vLives', 'html', livesHTML());
+  }
 }
 
 // One plumber head per crew member in the run, with spent ones marked "gone".

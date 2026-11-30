@@ -40,6 +40,10 @@ export const EVENT = Object.freeze({
   tutorialsResetResult: 'tutorials:reset-result',
   tutorialsReplayStarted: 'tutorials:replay-started',
   tutorialsReplayCardOpened: 'tutorials:replay-card-opened',
+  trainingStep: 'training:step',
+  trainingStepDone: 'training:step-done',
+  trainingCaught: 'training:caught',
+  trainingDone: 'training:done',
 });
 
 /* Event contracts stay beside their names so producers and consumers can
@@ -235,6 +239,22 @@ export const EVENT_CONTRACTS = Object.freeze({
   },
   [EVENT.tutorialsReplayCardOpened]: {
     purpose: 'Report that the first replayed tutorial card opened.',
+    args: '[]',
+  },
+  [EVENT.trainingStep]: {
+    purpose: 'A training lesson became active. The coach card shows its copy and progress.',
+    args: '[stepId: string]',
+  },
+  [EVENT.trainingStepDone]: {
+    purpose: 'A training lesson was completed. The coach flashes a confirmation before the next one starts.',
+    args: '[stepId: string]',
+  },
+  [EVENT.trainingCaught]: {
+    purpose: 'A lifeform caught the plumber in a training shift. The plumber returns to the checkpoint; no crew is lost.',
+    args: '[]',
+  },
+  [EVENT.trainingDone]: {
+    purpose: 'The training shift is complete: the door cycled after every lesson. Nothing is recorded.',
     args: '[]',
   },
 });

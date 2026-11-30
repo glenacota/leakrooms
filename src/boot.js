@@ -12,6 +12,8 @@ import { buildSettingsUI, syncSettingsUI } from './ui/settings-panel.js';
 import { Audio_ } from './audio/index.js';
 import { syncAmbience } from './ui/splash.js';
 import { applyFloorMode, buildFloor } from './game/floor.js';
+import { bindTraining, tickTraining } from './game/training.js';
+import { bindTrainingCoach } from './ui/training-coach.js';
 import { bindFloorSurfaces, buildFloorSurfaces } from './render/floor-surfaces.js';
 import { paintSplashPlan } from './render/splash-plan.js';
 import { bindRun } from './game/run.js';
@@ -57,6 +59,8 @@ function prepare(){
 
 function connect(){
   bindRun();
+  bindTraining();
+  bindTrainingCoach();
   bindDom();
   bindFloorSurfaces();
   on(EVENT.floorPreparing, buildFloorSurfaces);
@@ -100,7 +104,9 @@ function initialize(){
 }
 
 function start(){
-  setFrameHooks({ render, simAlpha: setSimAlpha, adaptive: adaptResolution, afterStep: tickTutorials,
+  // Training runs after the tutorial cards, so its lesson sees the same step the cards saw.
+  setFrameHooks({ render, simAlpha: setSimAlpha, adaptive: adaptResolution,
+                  afterStep: (dt)=>{ tickTutorials(dt); tickTraining(dt); },
                   afterUpdate: ()=>{ updateHUD(); tickCues(); tickLoudFlash(); tickTouchHud(); } });
   requestAnimationFrame(frame);
 }

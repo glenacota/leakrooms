@@ -129,7 +129,16 @@ export function lose(cause){
   emit(EVENT.dead, { lives, cause, report: runReport(floorIdx+1) });
 }
 
-export function caught(){ lose(DEATH_CAUSE.CAUGHT); }
+/* Training is a run mode that never reaches lose(). It owns the flag; the
+   controller in game/training.js sets it, so run.js never imports training. */
+let training = false;
+export function setTraining(v){ training = v; }
+export function isTraining(){ return training; }
+
+export function caught(){
+  if (training){ emit(EVENT.trainingCaught); return; }
+  lose(DEATH_CAUSE.CAUGHT);
+}
 
 /**
  * Shows the death card now. Called when the catch beat ends, or when the player skips it.
@@ -142,8 +151,18 @@ export function revealDeath(){
   return true;
 }
 
-/* Running out of air follows the same loss path as being caught. */
-export function outOfTime(){ lose(DEATH_CAUSE.CLOCK); }
+/* Running out of air follows the same loss path as being caught. Training holds
+   the air supply full every step, so there it is a safety net only. */
+export function outOfTime(){
+  if (training) return;
+  lose(DEATH_CAUSE.CLOCK);
+}
+
+/* A cycled door in training ends the lesson run, without moving to a next floor. */
+export function doorCycled(){
+  if (training){ emit(EVENT.trainingDone); return; }
+  nextFloor();
+}
 
 /* Round upward so the HUD never exposes a lower whole-second value. */
 export function clockText(s){
@@ -231,5 +250,5 @@ export function bindRun(){
   on(EVENT.stat, k => { runStat[k]++; });
   on(EVENT.caught, caught);
   on(EVENT.clockOut, outOfTime);
-  on(EVENT.doorCycled, nextFloor);
+  on(EVENT.doorCycled, doorCycled);
 }

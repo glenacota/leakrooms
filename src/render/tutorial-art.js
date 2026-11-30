@@ -230,6 +230,25 @@ function paintRepairTutorial(g, w, h, deep){
   g.stroke();
 }
 
+/* The move lesson: the plumber and a dashed path to the marked tile. */
+function paintMoveTutorial(g, w, h){
+  const px = w*0.3, py = h*0.62, mx = w*0.72, my = h*0.4;
+  g.save();
+  g.setLineDash([6, 6]);
+  g.strokeStyle = '#e4e6a8';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(px, py);
+  g.lineTo(mx, my);
+  g.stroke();
+  g.setLineDash([]);
+  g.beginPath();
+  g.arc(mx, my, h*0.09, 0, Math.PI*2);
+  g.stroke();
+  g.restore();
+  plumber(g, px, py);
+}
+
 function paintWaterTutorial(g, w, h){
   let deepest = -1;
   for (let i=0; i<G.wetArr.length; i++){
@@ -263,6 +282,9 @@ export function paintTutorial(canvas, id){
       break;
     case 'airsupply':
       paintAirSupply(g, w, h);
+      break;
+    case 'move':
+      paintMoveTutorial(g, w, h);
       break;
     case 'doorCompass':
       paintDoorCompass(g, w, h);

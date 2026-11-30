@@ -1,5 +1,6 @@
 import { MAP } from '../config/constants.js';
-import { STATE } from '../game/run.js';
+import { isTraining, STATE } from '../game/run.js';
+import { coachAct } from './training-coach.js';
 import { cvs, SCALE } from '../render/canvas.js';
 import { cam } from '../render/render.js';
 import { paintTutorial } from '../render/tutorial-art.js';
@@ -162,6 +163,8 @@ function clearPending(){
 /** Evaluates tutorial triggers after a completed simulation step. */
 export function tickTutorials(dt = 0){
   if (STATE !== 'play' || !G) return;
+  // The training coach owns the overlay during a training shift.
+  if (isTraining()) return;
   const active = current;
   for (const id of candidates()){
     if (!SETTINGS.tutorials){
@@ -186,6 +189,7 @@ export function tickTutorials(dt = 0){
 
 /** Dismisses a visible tutorial, returning whether one was present. */
 export function dismissTutorial(dismiss = true){
+  if (STATE === 'play' && isTraining()) return coachAct(dismiss);
   if (STATE !== 'play' || !current) return false;
   if (!dismiss) return true;
   completed.add(current);
@@ -237,7 +241,7 @@ export function bindTutorials(){
     if (STATE === 'pause'){
       card.hidden = true;
       hovering = focused = false;
-    } else if (STATE === 'play') card.hidden = !current;
+    } else if (STATE === 'play') card.hidden = !current && !isTraining();
     else clearPending();
   });
 }

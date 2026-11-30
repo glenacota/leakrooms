@@ -1162,3 +1162,13 @@ h2.bad{ color:var(--danger); letter-spacing:1em; font-size:var(--text-heading); 
 @media (max-width:480px){
   .leaderboard-sheet .order-body{ padding:20px 16px; }
 }
+/* Training coach: a collapsed card keeps its title and button only, and the
+   progress ticks sit above the title. The hidden rules must win over the
+   display rules above them. */
+.tutorial-card[data-collapsed="true"] canvas,
+.tutorial-card[data-collapsed="true"] #tutorial-text{ display:none; }
+.training-ticks{ display:flex; gap:4px; }
+.training-ticks[hidden]{ display:none; }
+.training-ticks i{ width:14px; height:5px; background:rgba(230,235,200,.2); }
+.training-ticks i.done{ background:#8fd07a; }
+.training-ticks i.current{ background:var(--yellow); }

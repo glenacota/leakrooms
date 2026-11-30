@@ -45,8 +45,10 @@ import { distanceField } from './path.js';
  * }} FloodState
  */
 
-/* Sets up the flood for a new floor, and pre-warms it. Runs inside buildFloor. */
-export function initFlood(floodState) {
+/* Sets up the flood for a new floor, and pre-warms it. Runs inside buildFloor.
+   headstartSec defaults to the normal head start; training passes a shorter one
+   so the first leak shows a trail rather than a flooded room. */
+export function initFlood(floodState, headstartSec = LEAK.HEADSTART_SECONDS) {
   floodState.wetArr = new Float32Array(MAP.WIDTH_TILES * MAP.HEIGHT_TILES);
   const sources = openLeakSpots(floodState);
   const ff = distanceField(floodState.grid, sources);
@@ -73,7 +75,7 @@ export function initFlood(floodState) {
      wet". wetSum is added up in the same pass, so the sum and the array start
      in agreement. */
   {
-    const front = Math.min(floodState.wetMaxDist, LEAK.HEADSTART_SECONDS / LEAK.SPREAD_SECONDS_PER_TILE);
+    const front = Math.min(floodState.wetMaxDist, headstartSec / LEAK.SPREAD_SECONDS_PER_TILE);
     /* Every open pipe starts at the same front. The union of their walking
        fields is then exactly the nearest-leak field this function already built,
        so the pre-warm, and the golden floor's coverage, do not move. */

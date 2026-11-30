@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadGame } from '../helpers/harness.js';
+import { FLOOR_CLOCK } from '../../src/config/tuning.js';
+import { caught, doorCycled, floorIdx, lives, outOfTime, STATE, isTraining, setTraining } from '../../src/game/run.js';
+import { currentStepId, exitTraining, startTraining, tickTraining } from '../../src/game/training.js';
+import { on, EVENT } from '../../src/util/events.js';
+
+globalThis.location = { search:'?input=touch' };
+const { G } = await loadGame();
+
+function seen(eventName){
+  const hits = [];
+  on(eventName, (...args) => hits.push(args));
+  return hits;
+}
+
+test('a training shift starts on floor 0 with one dormant sleeper and no spawner lifeforms', () => {
+  startTraining();
+  assert.equal(isTraining(), true);
+  assert.equal(STATE, 'play');
+  assert.equal(G.lifeforms.length, 1);
+  assert.equal(G.lifeforms[0].state, 'DORMANT');
+  exitTraining();
+});
+
+test('a catch in training is non-lethal: no crew is lost and the plumber returns to the checkpoint', () => {
+  startTraining();
+  const livesBefore = lives;
+  const checkpoint = { x: G.plumber.x, y: G.plumber.y };
+  G.plumber.x += 3;
+  const caughtEvents = seen(EVENT.trainingCaught);
+  caught();
+  assert.equal(caughtEvents.length, 1);
+  assert.equal(STATE, 'play');
+  assert.equal(lives, livesBefore);
+  assert.equal(G.plumber.x, checkpoint.x);
+  assert.equal(G.plumber.y, checkpoint.y);
+  assert.equal(G.lifeforms[0].state, 'DORMANT');
+  exitTraining();
+});
+
+test('running out of air is ignored in training', () => {
+  startTraining();
+  const before = STATE;
+  outOfTime();
+  assert.equal(STATE, before);
+  assert.equal(isTraining(), true);
+  exitTraining();
+});
+
+test('a cycled door in training ends the lesson without moving to a next floor', () => {
+  startTraining();
+  const floorBefore = floorIdx;
+  const done = seen(EVENT.trainingDone);
+  doorCycled();
+  assert.equal(done.length, 1);
+  assert.equal(floorIdx, floorBefore);
+  exitTraining();
+});
+
+test('the air supply is held full while training runs', () => {
+  startTraining();
+  G.clock = 1;
+  tickTraining(1 / 60);
+  assert.equal(G.clock, FLOOR_CLOCK);
+  exitTraining();
+});
+
+test('exiting restores the normal run mode', () => {
+  startTraining();
+  exitTraining();
+  assert.equal(isTraining(), false);
+  assert.equal(STATE, 'splash');
+  setTraining(false);
+});
+
+test('walking six tiles completes the move lesson and opens the sprint lesson', () => {
+  startTraining();
+  assert.equal(currentStepId(), 'move');
+  // Small steps, as the real plumber moves: a teleport would not count as walking.
+  for (let i = 0; i < 14; i++){
+    G.plumber.x += 0.5;
+    tickTraining(1 / 60);
+  }
+  assert.equal(currentStepId(), 'sprint');
+  exitTraining();
+});
