@@ -9,7 +9,7 @@ import { surfaces } from '../../src/render/floor-surfaces.js';
 import { setOption } from '../../src/settings/store.js';
 import { emit, on } from '../../src/util/events.js';
 import { flashReset } from '../../src/ui/hud.js';
-import { dismissTutorial, tickTutorials } from '../../src/ui/tutorials.js';
+import { dismissTutorial, tickGuidance } from '../../src/ui/guidance.js';
 
 const { A, G, els, store, press } = await loadGame();
 const historyKey = 'leakrooms.tutorials.v1';
@@ -34,15 +34,15 @@ test('water waits for ten active seconds on floor one, including fixed-step roun
   freshRun();
   for (let i=0; i<1199; i++){
     A.update(1/60);
-    tickTutorials(1/60);
+    tickGuidance(1/60);
   }
   assert.equal(els['tutorial-overlay'].hidden, true);
   press('Escape');
-  tickTutorials(30);
+  tickGuidance(30);
   assert.equal(els['tutorial-overlay'].hidden, true);
   press('Escape');
   A.update(1/60);
-  tickTutorials(1/60);
+  tickGuidance(1/60);
   assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
   assert.equal(els['tutorial-overlay'].hidden, false);
   dismissTutorial();
@@ -50,17 +50,17 @@ test('water waits for ten active seconds on floor one, including fixed-step roun
   startRun();
   quietFloor();
   G.time = 11;
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-overlay'].hidden, true);
 });
 
 test('water queues behind a card and pending cards are discarded on floor rebuild', () => {
   freshRun();
   emit('sprint');
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'Save your legs');
   G.time = 20;
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'Save your legs');
   dismissTutorial();
   assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
@@ -68,15 +68,15 @@ test('water queues behind a card and pending cards are discarded on floor rebuil
   retryFloor();
   quietFloor();
   assert.equal(G.time, 0);
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-overlay'].hidden, true);
   G.time = 20;
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
   emit('floorBuilt');
   G.floor = 1;
   G.time = 20;
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-overlay'].hidden, true);
   assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint']);
 });
@@ -88,19 +88,19 @@ test('disabled cards use the timed guide and enabling or resetting uses elapsed 
   const unsubscribe = on('flash', cue => cues.push(cue.text));
   try {
     G.time = 19.99;
-    tickTutorials();
+    tickGuidance();
     assert.deepEqual(cues, []);
     G.time = 20;
-    tickTutorials();
+    tickGuidance();
     assert.deepEqual(cues, ['FOLLOW THE WET CARPET TO FIND A LEAK']);
-    tickTutorials();
+    tickGuidance();
     assert.equal(cues.length, 1);
     setOption('tutorials', true);
-    tickTutorials();
+    tickGuidance();
     assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
     dismissTutorial();
     emit('tutorials:reset');
-    tickTutorials();
+    tickGuidance();
     assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
   } finally {
     unsubscribe();

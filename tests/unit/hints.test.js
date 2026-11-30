@@ -6,7 +6,7 @@ import { startRun, transition, STATE } from '../../src/game/run.js';
 import { cam } from '../../src/render/render.js';
 import { resetSettings, setOption } from '../../src/settings/store.js';
 import { clearInput, keys } from '../../src/sim/keys.js';
-import { tickTutorials, dismissTutorial } from '../../src/ui/tutorials.js';
+import { tickGuidance, dismissTutorial } from '../../src/ui/guidance.js';
 import { flashReset } from '../../src/ui/hud.js';
 import { emit, on } from '../../src/util/events.js';
 
@@ -31,7 +31,7 @@ test('tutorials allow input, queue and persist only after dismissal', () => {
   G.radar = true;
   keys.d = true;
   emit('sprint', 0);
-  tickTutorials();
+  tickGuidance();
   assert.equal(STATE, 'play');
   assert.equal(keys.d, true, 'opening a tutorial does not release movement');
   assert.equal(els['tutorial-overlay'].hidden, false);
@@ -54,7 +54,7 @@ test('tutorials allow input, queue and persist only after dismissal', () => {
   quietFloor();
   G.radar = true;
   emit('sprint', 0);
-  tickTutorials();
+  tickGuidance();
   assert.equal(STATE, 'play', 'completed tutorials do not repeat on a new run');
   resetSettings();
   assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint', 'radar']);
@@ -66,15 +66,15 @@ test('hidden lifeforms do not reveal themselves through a tutorial', () => {
   const x = Math.floor(cam.x), y = Math.floor(cam.y), i = y*MAP.WIDTH_TILES+x;
   G.lifeforms = [{ x:x+0.5, y:y+0.5, state:'DORMANT', rise:0 }];
   G.maskArr[i] = 1;
-  tickTutorials();
+  tickGuidance();
   assert.equal(STATE, 'play', 'darkness hides the lifeform');
   G.lightArr[i] = 1;
   const previousX = cam.x;
   cam.x += 50;
-  tickTutorials();
+  tickGuidance();
   assert.equal(STATE, 'play', 'a lit lifeform outside the viewport is not revealed');
   cam.x = previousX;
-  tickTutorials();
+  tickGuidance();
   assert.equal(STATE, 'play');
   assert.equal(els['tutorial-overlay'].hidden, false);
   assert.equal(els['tutorial-title'].textContent, 'Watch for lifeforms');
@@ -89,7 +89,7 @@ test('timed water and an open leak queue in order', () => {
   G.wetArr[i] = 1;
   G.leaks = [{ x, y, fixed:false }];
   G.time = 20;
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
   dismissTutorial();
   assert.equal(els['tutorial-title'].textContent, 'How to seal a leak');
@@ -107,12 +107,12 @@ test('disabled dialogs emit fallback guidance without completing tutorials', () 
   try {
     emit('run:start');
     emit('sprint', 0);
-    tickTutorials();
+    tickGuidance();
     assert.ok(cues.includes('RUNNING IS LOUD AND DRAINS STAMINA. STOP RUNNING TO RECOVER'));
     assert.equal(STATE, 'play');
     assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint', 'radar', 'lifeform', 'water', 'repair']);
     emit('sprint', 0);
-    tickTutorials();
+    tickGuidance();
     assert.equal(cues.length, 1, 'fallback does not repeat within the run');
   } finally {
     unsubscribe();

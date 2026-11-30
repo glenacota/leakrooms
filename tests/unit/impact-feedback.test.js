@@ -7,7 +7,7 @@ import { clearInput } from '../../src/sim/keys.js';
 import { FACE, pipeFlipped, pipeLayout, PIPE_FACE_BOTTOM } from '../../src/render/pipe-layout.js';
 
 const { A, G, calls } = await loadGame();
-const { tickLoudFlash } = await import('../../src/ui/hints.js');
+const { tickLoudFlash } = await import('../../src/ui/guidance.js');
 const { cam } = await import('../../src/render/render.js');
 
 const sparkColor = 'rgba(255,246,190,';

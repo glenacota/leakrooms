@@ -11,7 +11,7 @@ import { backSplash, beginShift, activateMenu, moveMenu } from './splash.js';
 import { binderTab, stepBinderTab } from './binder.js';
 import { handleTermsKey } from './terms.js';
 import { isMobileBlocked } from './mobile.js';
-import { dismissTutorial } from './tutorials.js';
+import { dismissTutorial } from './guidance.js';
 import { catchPresenting, catchSkippable } from '../util/catch-presentation.js';
 
 /* What ENTER does on each screen. It confirms whatever the screen is asking

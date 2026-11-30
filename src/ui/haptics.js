@@ -13,7 +13,7 @@ import { on, EVENT } from '../util/events.js';
 
 /* Milliseconds. Sound names not listed here (the splash of a wet step, the beds,
    the wrench) do not buzz: a buzz on every step would be noise, not warning. The
-   'heard' event (ui/hints.js subscribes too) buzzes only when the lifeform is
+   'heard' event (ui/guidance.js subscribes too) buzzes only when the lifeform is
    searching or hunting — RISING is a heads-up, not danger yet. */
 export const PULSE_MS = { sting: 25, rattle: 25, door: 25 };
 export const HEARD_MS = 25;

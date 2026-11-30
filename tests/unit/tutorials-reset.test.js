@@ -5,7 +5,7 @@ import { startRun, STATE } from '../../src/game/run.js';
 import { SETTINGS, setOption } from '../../src/settings/store.js';
 import { emit, on } from '../../src/util/events.js';
 import { flashReset } from '../../src/ui/hud.js';
-import { tickTutorials } from '../../src/ui/tutorials.js';
+import { tickGuidance } from '../../src/ui/guidance.js';
 
 const historyKey = 'leakrooms.tutorials.v1';
 global.__store.set(historyKey, JSON.stringify(['sprint', 'radar']));
@@ -31,10 +31,10 @@ test('settings reset persists and completed tutorials reappear only on their tri
   assert.equal(STATE, 'splash');
   startRun();
   quietFloor();
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-overlay'].hidden, true);
   emit('sprint', 0);
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'Save your legs');
   assert.equal(els['tutorials-reset-status'].textContent, 'TUTORIAL CARD OPENED.');
   assert.equal(els['btn-reset-tutorials'].disabled, false);
@@ -51,7 +51,7 @@ test('reset while paused discards current and queued cards without restarting', 
   quietFloor();
   G.radar = true;
   emit('sprint', 0);
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'Save your legs');
   G.radar = false;
   press('Escape');
@@ -60,10 +60,10 @@ test('reset while paused discards current and queued cards without restarting', 
   assert.equal(STATE, 'pause');
   assert.deepEqual(JSON.parse(store.get(historyKey)), []);
   press('Escape');
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-overlay'].hidden, true);
   emit('sprint', 0);
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'Save your legs');
   press('Enter');
   assert.equal(els['tutorial-overlay'].hidden, true);
@@ -79,26 +79,26 @@ test('reset leaves disabled setting and flashnote history intact', () => {
   try {
     G.radar = true;
     emit('sprint', 0);
-    tickTutorials();
+    tickGuidance();
     assert.deepEqual(cues, ['RUNNING IS LOUD AND DRAINS STAMINA. STOP RUNNING TO RECOVER']);
     els['btn-reset-tutorials'].click();
     assert.equal(SETTINGS.tutorials, false);
     assert.deepEqual(JSON.parse(store.get(historyKey)), []);
     flashReset();
     emit('sprint', 0);
-    tickTutorials();
+    tickGuidance();
     assert.deepEqual(cues, [
       'RUNNING IS LOUD AND DRAINS STAMINA. STOP RUNNING TO RECOVER',
       'RADAR IS LOUD AND DRAINS BATTERY',
     ]);
     flashReset();
     emit('sprint', 0);
-    tickTutorials();
+    tickGuidance();
     assert.equal(cues.length, 2);
     setOption('tutorials', true);
     G.radar = false;
     emit('sprint', 0);
-    tickTutorials();
+    tickGuidance();
     assert.equal(els['tutorial-title'].textContent, 'Save your legs');
     press('Enter');
   } finally {
@@ -112,7 +112,7 @@ test('storage failure reports an error and preserves history and pending card', 
   startRun();
   quietFloor();
   G.radar = true;
-  tickTutorials();
+  tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'Use the radar sparingly');
   press('Escape');
   const before = store.get(historyKey);

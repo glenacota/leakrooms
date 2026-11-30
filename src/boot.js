@@ -5,8 +5,7 @@ import { resize, setRenderScaleIdx } from './render/canvas.js';
 import { buildPatterns } from './render/textures.js';
 import { applySettings, bindDom } from './ui/bind.js';
 import { bindCards } from './ui/cards.js';
-import { bindHints, tickLoudFlash, tickCues } from './ui/hints.js';
-import { bindTutorials, tickTutorials } from './ui/tutorials.js';
+import { bindGuidance, tickLoudFlash, tickCues, tickGuidance } from './ui/guidance.js';
 import { initIllustration } from './ui/illustration.js';
 import { buildSettingsUI, syncSettingsUI } from './ui/settings-panel.js';
 import { Audio_ } from './audio/index.js';
@@ -66,8 +65,7 @@ function connect(){
   bindFloorSurfaces();
   on(EVENT.floorPreparing, buildFloorSurfaces);
   bindCards();
-  bindHints();
-  bindTutorials();
+  bindGuidance();
   bindInput();
   bindButtons();
   initTouch();
@@ -106,9 +104,9 @@ function initialize(){
 }
 
 function start(){
-  // Training runs after the tutorial cards, so its lesson sees the same step the cards saw.
+  // Training runs after player guidance so lesson changes follow the same simulation step.
   setFrameHooks({ render, simAlpha: setSimAlpha, adaptive: adaptResolution,
-                  afterStep: (dt)=>{ tickTutorials(dt); tickTraining(dt); },
+                  afterStep: (dt)=>{ tickGuidance(dt); tickTraining(dt); },
                   afterUpdate: ()=>{ updateHUD(); tickCues(); tickLoudFlash(); tickTouchHud(); } });
   requestAnimationFrame(frame);
 }

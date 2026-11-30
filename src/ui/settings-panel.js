@@ -7,7 +7,7 @@ import { repaintDirty } from '../util/repaint.js';
 import { G } from '../sim/state.js';
 import { Audio_ } from '../audio/index.js';
 import { paintTerms } from './terms.js';
-import { tutorialReplayState, resetTutorialReplayStatus } from './tutorials.js';
+import { tutorialReplayState, resetTutorialReplayStatus } from './guidance.js';
 
 export { resetTutorialReplayStatus };
 

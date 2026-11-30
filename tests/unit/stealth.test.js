@@ -46,7 +46,7 @@ test('stealth: first wake per state flashes once, repeats are silent', () => {
   G.lifeforms = [lifeform(...atOffset(), 'WALK')];
   emitNoise(A.NOISE.WALK, ...atOffset(), false);
   update(1/60);
-  /* copy as hints.js writes it; the redact-more-cues commit changed it from IT HEARD THAT */
+  /* copy as guidance.js writes it; the redact-more-cues commit changed it from IT HEARD THAT */
   t.assert(flash().includes("IT KNOWS THERE'S SOMEONE HERE"),
     'the WALK->SEARCH wake did not flash');
 

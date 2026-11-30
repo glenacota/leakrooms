@@ -1,13 +1,10 @@
 /* The coach card for a training shift. It reuses the tutorial overlay, art and
    styling, so a lesson looks like any other tutorial card. The card is not
-   modal: play keeps running behind it. The tutorial controller stays quiet
-   during training, so the two never fight over the same overlay. */
+   modal: play keeps running behind it. The guidance flow yields the shared
+   overlay during training. */
 
 import { TRAINING_STEPS } from '../config/training-steps.js';
 import { skipTrainingStep } from '../game/training.js';
-import { openTrainingComplete } from './training-pause.js';
-import { saveTrainingRecord } from '../settings/training-store.js';
-import { on, emit, EVENT } from '../util/events.js';
 import { paintTutorial } from '../render/tutorial-art.js';
 
 // 'step' while a lesson shows, 'caught' after a catch.
@@ -54,7 +51,10 @@ function showSkip(visible){
   el('training-skip').hidden = !visible;
 }
 
-function renderStep(){
+export function showTrainingStep(id){
+  const index = TRAINING_STEPS.findIndex(step => step.id === id);
+  if (index < 0) return;
+  stepIndex = index;
   const step = TRAINING_STEPS[stepIndex];
   if (!step) return;
   mode = 'step';
@@ -65,7 +65,7 @@ function renderStep(){
   showSkip(stepIndex < TRAINING_STEPS.length - 1);
 }
 
-function renderCaught(){
+export function showTrainingCaught(){
   mode = 'caught';
   showSkip(false);
   paintCard('CAUGHT · NO CREW LOST',
@@ -86,33 +86,17 @@ function renderCaught(){
 export function coachAct(dismiss = true){
   if (!dismiss) return true;
   if (mode === 'step') setCollapsed(!collapsed);
-  else if (mode === 'caught') renderStep();
+  else if (mode === 'caught') showTrainingStep(TRAINING_STEPS[stepIndex].id);
   return true;
 }
 
-/**
- * Wires the coach to the training events. Called once at boot.
- *
- * @returns {void}
- */
+/** Hides the training card when the training shift ends. */
+export function hideTrainingCards(){
+  el('tutorial-overlay').hidden = true;
+  el('training-ticks').hidden = true;
+}
+
+/** Binds the coach's skip action. The guidance flow owns training event handoffs. */
 export function bindTrainingCoach(){
   el('training-skip').onclick = () => { skipTrainingStep(); };
-  on(EVENT.trainingStep, id => {
-    const index = TRAINING_STEPS.findIndex(step => step.id === id);
-    if (index < 0) return;
-    stepIndex = index;
-    renderStep();
-  });
-  on(EVENT.trainingStepDone, id => {
-    const step = TRAINING_STEPS.find(s => s.id === id);
-    if (step) emit(EVENT.flash, { cat: 'guide', text: `${step.title} DONE` });
-  });
-  on(EVENT.trainingCaught, renderCaught);
-  // The door ends the lesson card and opens the completion screen (START A SHIFT or MAIN MENU).
-  on(EVENT.trainingDone, () => {
-    saveTrainingRecord({ completed: true });
-    el('tutorial-overlay').hidden = true;
-    el('training-ticks').hidden = true;
-    openTrainingComplete();
-  });
 }

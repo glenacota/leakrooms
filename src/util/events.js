@@ -63,7 +63,7 @@ export const EVENT_CONTRACTS = Object.freeze({
     purpose: 'Report a lifeform hearing or noticing a sound-driven state change.',
     args: '[{from: state, to: state, dist: number}]; state: "DORMANT" | "RISING" | "WALK" | "SEARCH" | "HUNT".',
     producers: ['src/sim/noise.js'],
-    consumers: ['src/ui/hints.js', 'src/ui/haptics.js'],
+    consumers: ['src/ui/guidance.js', 'src/ui/haptics.js'],
   },
   [EVENT.stat]: {
     purpose: 'Report a run statistic increment.',
@@ -79,7 +79,7 @@ export const EVENT_CONTRACTS = Object.freeze({
     producers: [
       'src/sim/lifeforms.js', 'src/sim/leaks.js', 'src/sim/plumber.js',
       'src/sim/clock.js', 'src/sim/lore.js', 'src/ui/input.js',
-      'src/ui/hints.js', 'src/ui/tutorials.js',
+      'src/ui/guidance.js',
     ],
     consumers: ['src/ui/bind.js', 'src/ui/hud.js'],
   },
@@ -106,6 +106,7 @@ export const EVENT_CONTRACTS = Object.freeze({
   [EVENT.sprint]: {
     purpose: 'Report that the plumber sprinted during this floor.',
     args: '[floorIndex: integer]',
+    consumers: ['src/ui/guidance.js'],
   },
   [EVENT.maskChanged]: {
     purpose: 'Mark the visibility-mask surface dirty.',
@@ -137,7 +138,7 @@ export const EVENT_CONTRACTS = Object.freeze({
     purpose: 'Announce the current run state after screen and HUD events.',
     args: '[state: string]',
     producers: ['src/game/run.js'],
-    consumers: ['src/ui/bind.js', 'src/ui/hints.js', 'src/ui/touch.js'],
+    consumers: ['src/ui/bind.js', 'src/ui/guidance.js', 'src/ui/touch.js'],
   },
   [EVENT.win]: {
     purpose: 'Provide run results to the win screen.',
@@ -173,7 +174,7 @@ export const EVENT_CONTRACTS = Object.freeze({
     purpose: 'Report that floor state and render-only floor state are ready.',
     args: '[]',
     producers: ['src/game/floor.js'],
-    consumers: ['src/render/passes/ripples.js', 'src/ui/tutorials.js'],
+    consumers: ['src/render/passes/ripples.js', 'src/ui/guidance.js'],
   },
   [EVENT.resize]: {
     purpose: 'Report that the game canvas dimensions changed.',
@@ -244,18 +245,22 @@ export const EVENT_CONTRACTS = Object.freeze({
   [EVENT.trainingStep]: {
     purpose: 'A training lesson became active. The coach card shows its copy and progress.',
     args: '[stepId: string]',
+    consumers: ['src/ui/guidance.js'],
   },
   [EVENT.trainingStepDone]: {
-    purpose: 'A training lesson was completed. The coach flashes a confirmation before the next one starts.',
+    purpose: 'A training lesson was completed. Guidance flashes a confirmation before the next one starts.',
     args: '[stepId: string]',
+    consumers: ['src/ui/guidance.js'],
   },
   [EVENT.trainingCaught]: {
     purpose: 'A lifeform caught the plumber in a training shift. The plumber returns to the checkpoint; no crew is lost.',
     args: '[]',
+    consumers: ['src/game/training.js', 'src/ui/guidance.js'],
   },
   [EVENT.trainingDone]: {
-    purpose: 'The training shift is complete: the door cycled after every lesson. Nothing is recorded.',
+    purpose: 'The training shift is complete after every lesson and the door cycle. No shift result or score is recorded.',
     args: '[]',
+    consumers: ['src/ui/guidance.js'],
   },
 });
 
