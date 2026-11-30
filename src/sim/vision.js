@@ -54,6 +54,12 @@ import { emit, EVENT } from '../util/events.js';
  * @typedef {{x:number, y:number, face:number, radar:boolean}} VisionPlumberState
  */
 
+/* Rewriting the visibility image on every frame wastes a full pass while the
+   mask is still easing. Easing continues every step so edges stay smooth;
+   only the canvas upload is rate-limited. */
+const MASK_UPLOAD_EVERY = 4;
+let maskUploadThrottle = 0;
+
 /* How visible a ceiling light is: the mask value of the tile it hangs over.
    It reads the current mask, so a light fades in smoothly as you turn and does
    not jump to full brightness. */
@@ -337,7 +343,14 @@ export function smoothMask(visionState, dt){
     if (d > 0.0025 || d < -0.0025){ maskArr[i] += d*k; moved = true; }
     else if (d !== 0){ maskArr[i] = maskTgt[i]; moved = true; }
   }
-  if (moved) emit(EVENT.maskChanged);
+  if (moved){
+    if (maskUploadThrottle <= 0){
+      emit(EVENT.maskChanged);
+      maskUploadThrottle = MASK_UPLOAD_EVERY;
+    } else {
+      maskUploadThrottle--;
+    }
+  }
   return moved;
 }
 
@@ -347,4 +360,5 @@ export function snapMask(visionState, plumber, radar){
   traceViewCone(visionState, plumber, radar, true);
   visionState.maskArr.set(visionState.maskTgt);
   emit(EVENT.maskChanged);
+  maskUploadThrottle = 0;
 }
