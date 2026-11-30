@@ -93,7 +93,7 @@
         </div>
         <div class="tutorial-actions">
           <button id="tutorial-continue" type="button" class="btn touch-target"><span id="tutorial-label">CLOSE</span> <span id="tutorial-countdown" aria-hidden="true"></span></button>
-          <span class="tutorial-key">OR PRESS <b>ENTER</b></span>
+          <button id="training-skip" type="button" class="btn btn--ghost btn--danger touch-target" hidden>SKIP</button>
         </div>
       </div>
     </section>
@@ -125,6 +125,7 @@
         <!-- The title menu. Entries are bound by src/ui/buttons.js and moved with the arrow keys (src/ui/input.js). -->
         <nav class="title-menu" aria-label="MAIN MENU">
           <button type="button" id="menu-start" class="sel touch-target" data-menu="start">PLAY</button>
+          <button type="button" id="menu-training" class="touch-target" data-menu="training">TRAINING</button>
           <button type="button" id="menu-leaderboard" class="touch-target" data-menu="leaderboard">LEADERBOARD</button>
         </nav>
         <p class="go kbd-only">&uarr;&darr; SELECT &middot; <b>ENTER</b> CONFIRM</p>
@@ -361,6 +362,17 @@
        but the player is held out until they press the button, and the clock
        is frozen while the card is up. That way nobody starts a floor they have
        not read about. -->
+  <div id="screen-training" class="screen" hidden>
+    <div class="tape">
+      <h1>FIRST SHIFT?</h1>
+      <p class="sub">A training shift is available. Five minutes, no crew at risk, no score.</p>
+      <div class="tape-actions">
+        <button type="button" id="btn-training-start" class="btn touch-target">START TRAINING</button>
+        <button type="button" id="btn-training-skip" class="btn--ghost touch-target">SKIP, CLOCK IN</button>
+      </div>
+    </div>
+  </div>
+
   <div id="screen-clear" class="screen" hidden>
     <div class="tape clear">
       <h1>FLOOR SEALED</h1>
@@ -381,6 +393,24 @@
   </div>
 
   <!-- ------------ DEATH SCREEN ------------ -->
+  <!-- ------------ TRAINING PAUSE ------------
+       Shown instead of the binder during a training shift. Paused: resume, start a shift, or the menu.
+       Completed (after the door): the compliment, and only START A SHIFT and MAIN MENU. -->
+  <div id="screen-training-pause" class="screen" hidden>
+    <div class="order-wrap end-wrap">
+      <div class="tape">
+        <h2 class="bad">TRAINING</h2>
+        <h1 id="tp-title">TRAINING PAUSED</h1>
+        <p class="sub" id="tp-sub">Your progress in training is kept.</p>
+      </div>
+      <div class="order-cta">
+        <button id="btn-tp-resume" class="btn touch-target--primary">RESUME TRAINING</button>
+        <button id="btn-tp-shift" class="btn--ghost touch-target">START A SHIFT</button>
+        <button id="btn-tp-menu" class="btn--ghost touch-target">MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+
   <div id="screen-dead" class="screen" hidden>
     <div class="order-wrap end-wrap" id="dead-wrap">
       <div class="tape" id="dead-tape">

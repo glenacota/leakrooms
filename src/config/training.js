@@ -16,15 +16,17 @@ export const TRAINING = Object.freeze({
   }),
   // Positions are relative to the room's top-left tile.
   SPAWN: Object.freeze({ x: 2.5, y: 8.5 }),
-  SLEEPER: Object.freeze({ x: 21.5, y: 9.5 }),
+  SLEEPER: Object.freeze({ x: 21.5, y: 10.5 }),
   LEAK_A_X: 3,
-  LEAK_B_X: 16,
+  LEAK_B_X: 13,
   DOOR_X: 22,
   // Lesson thresholds. Each one has a reason in the design doc.
   WALK_TILES: 6,
-  SPRINT_SECONDS: 2,
+  SPRINT_SECONDS: 1,
   RADAR_SECONDS: 2,
   // Hold this long within the wake radius without waking the sleeper.
   SLEEPER_QUIET_SECONDS: 1.5,
   SLEEPER_QUIET_RADIUS_TILES: 6.5,
+  // A lesson cannot complete before its card has been up this long, so a step can never pass unseen.
+  MIN_SHOW_SECONDS: 1.5,
 });

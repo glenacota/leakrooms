@@ -10,11 +10,12 @@
    whether the clock runs.
    ============================================================ */
 
-import { disarmReset } from '../game/run.js';
+import { disarmReset, isTraining } from '../game/run.js';
 import { on, EVENT } from '../util/events.js';
 import { catchPresenting } from '../util/catch-presentation.js';
 import { showScreen, hideScreens } from './dom.js';
 import { resetTutorialReplayStatus, syncSettingsUI } from './settings-panel.js';
+import { paintTrainingPause } from './training-pause.js';
 
 const SCREEN_FOR_STATE = Object.freeze({
   splash: 'splash',
@@ -34,6 +35,12 @@ function showStateScreen(state){
     throw new RangeError(`Unknown run state: ${state}`);
   /* The death card waits for the catch beat; revealDeath() shows it later. */
   if (state === 'dead' && catchPresenting()) return;
+  // A pause in training has its own screen: no binder, no run numbers.
+  if (state === 'pause' && isTraining()){
+    paintTrainingPause();
+    showScreen('training-pause');
+    return;
+  }
   const screenId = SCREEN_FOR_STATE[state];
   showScreen(screenId);
 }

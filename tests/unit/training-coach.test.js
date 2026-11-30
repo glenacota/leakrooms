@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
-import { caught, doorCycled, isTraining } from '../../src/game/run.js';
-import { currentStepId, exitTraining, startTraining, tickTraining } from '../../src/game/training.js';
+import { caught, doorCycled, isTraining, STATE } from '../../src/game/run.js';
+import { togglePause } from '../../src/ui/pause.js';
+import { currentStepId, exitTraining, isTrainingFinished, startTraining, tickTraining } from '../../src/game/training.js';
 import { coachAct } from '../../src/ui/training-coach.js';
 import { updateHUD } from '../../src/ui/hud.js';
 
@@ -23,6 +24,8 @@ test('the coach shows the first lesson when a training shift starts', () => {
 });
 
 test('completing a lesson moves the coach to the next one', () => {
+  // The card must stay up for MIN_SHOW_SECONDS before the lesson can complete.
+  for (let i = 0; i < 100; i++) tickTraining(1 / 60);
   for (let i = 0; i < 14; i++){
     G.plumber.x += 0.5;
     tickTraining(1 / 60);
@@ -48,9 +51,28 @@ test('HIDE collapses the card to its title, and a key repeat does nothing', () =
   assert.equal(card.getAttribute('data-collapsed'), 'false');
 });
 
-test('the door shows the completion card, and its button leaves training', () => {
+test('the door opens the completion screen, with the shift still open behind it', () => {
   doorCycled();
-  assert.equal(title(), 'TRAINING COMPLETE');
-  coachAct();
+  assert.equal(isTraining(), true);
+  assert.equal(isTrainingFinished(), true);
+  assert.equal(STATE, 'pause');
+  assert.equal(document.getElementById('tutorial-overlay').hidden, true);
+  assert.equal(document.getElementById('tp-title').textContent, 'TRAINING COMPLETE');
+  assert.equal(document.getElementById('btn-tp-resume').hidden, true);
+  // Escape on the completion screen leaves for the menu and does not resume play.
+  togglePause();
   assert.equal(isTraining(), false);
+  assert.equal(STATE, 'splash');
+});
+
+test('Escape in a training shift opens the training pause screen, not the binder', () => {
+  startTraining();
+  togglePause();
+  assert.equal(STATE, 'pause');
+  assert.equal(document.getElementById('screen-training-pause').hidden, false);
+  assert.equal(document.getElementById('btn-tp-resume').hidden, false);
+  assert.equal(document.getElementById('tp-title').textContent, 'TRAINING PAUSED');
+  togglePause();
+  assert.equal(STATE, 'play');
+  exitTraining();
 });

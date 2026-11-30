@@ -4,11 +4,13 @@
    during training, so the two never fight over the same overlay. */
 
 import { TRAINING_STEPS } from '../config/training-steps.js';
-import { exitTraining } from '../game/training.js';
+import { skipTrainingStep } from '../game/training.js';
+import { openTrainingComplete } from './training-pause.js';
+import { saveTrainingRecord } from '../settings/training-store.js';
 import { on, emit, EVENT } from '../util/events.js';
 import { paintTutorial } from '../render/tutorial-art.js';
 
-// 'step' while a lesson shows, 'caught' after a catch, 'done' after the door.
+// 'step' while a lesson shows, 'caught' after a catch.
 let mode = 'step';
 let stepIndex = 0;
 let collapsed = false;
@@ -47,6 +49,11 @@ function paintCard(title, text, artId){
   el('tutorial-overlay').hidden = false;
 }
 
+// Skip is offered during a lesson, except the last one: the door cannot be skipped.
+function showSkip(visible){
+  el('training-skip').hidden = !visible;
+}
+
 function renderStep(){
   const step = TRAINING_STEPS[stepIndex];
   if (!step) return;
@@ -55,26 +62,18 @@ function renderStep(){
     usingTouch() ? step.touch : step.kbm, step.art);
   paintTicks(stepIndex, stepIndex);
   setCollapsed(false);
+  showSkip(stepIndex < TRAINING_STEPS.length - 1);
 }
 
 function renderCaught(){
   mode = 'caught';
+  showSkip(false);
   paintCard('CAUGHT · NO CREW LOST',
     'A lifeform reached you. In a real shift this costs a crew member. Your progress is kept. Try again.',
     'lifeform');
   paintTicks(stepIndex, stepIndex);
   setCollapsed(false);
   setButton('TRY AGAIN');
-}
-
-function renderDone(){
-  mode = 'done';
-  paintCard('TRAINING COMPLETE',
-    'All leaks sealed. Door cycled. No crew lost. Management has no comment.',
-    'doorCompass');
-  paintTicks(TRAINING_STEPS.length, -1);
-  setCollapsed(false);
-  setButton('BACK TO TITLE');
 }
 
 /**
@@ -88,12 +87,16 @@ export function coachAct(dismiss = true){
   if (!dismiss) return true;
   if (mode === 'step') setCollapsed(!collapsed);
   else if (mode === 'caught') renderStep();
-  else if (mode === 'done') exitTraining();
   return true;
 }
 
-/** Wires the coach to the training events. Called once at boot. @returns {void} */
+/**
+ * Wires the coach to the training events. Called once at boot.
+ *
+ * @returns {void}
+ */
 export function bindTrainingCoach(){
+  el('training-skip').onclick = () => { skipTrainingStep(); };
   on(EVENT.trainingStep, id => {
     const index = TRAINING_STEPS.findIndex(step => step.id === id);
     if (index < 0) return;
@@ -105,5 +108,11 @@ export function bindTrainingCoach(){
     if (step) emit(EVENT.flash, { cat: 'guide', text: `${step.title} DONE` });
   });
   on(EVENT.trainingCaught, renderCaught);
-  on(EVENT.trainingDone, renderDone);
+  // The door ends the lesson card and opens the completion screen (START A SHIFT or MAIN MENU).
+  on(EVENT.trainingDone, () => {
+    saveTrainingRecord({ completed: true });
+    el('tutorial-overlay').hidden = true;
+    el('training-ticks').hidden = true;
+    openTrainingComplete();
+  });
 }

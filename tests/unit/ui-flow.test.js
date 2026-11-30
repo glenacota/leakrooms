@@ -54,7 +54,7 @@ test('the splash chain walks the riser, then the work order, then the run', () =
     'field manual noise clue is not a 54px canvas');
   t.assert(calls.list.some(c => c[0] === 'ellipse' && c[1] === 0 && c[2] === 0 && c[3] === 10 && c[4] === 15),
     'field manual noise clue has no plumber marker');
-  for (const id of ['menu-start','menu-leaderboard'])
+  for (const id of ['menu-start','menu-training','menu-leaderboard'])
     t.assert(splashHtml.includes(`id="${id}"`), `the title has no #${id}`);
 
   /* The controls live in the field manual page, and only there. */
@@ -113,6 +113,8 @@ test('the splash chain walks the riser, then the work order, then the run', () =
   /* The title is a menu: an ordinary key does nothing, the arrows pick an entry. */
   press('q');
   t.assert(A.STATE==='splash', 'an ordinary key advanced the title');
+  // The menu is PLAY, TRAINING, LEADERBOARD: two steps down reach the leaderboard.
+  press('ArrowDown');
   press('ArrowDown');
   press('Enter');
   t.assert(A.STATE==='splash' && vis().join()==='leaderboard',

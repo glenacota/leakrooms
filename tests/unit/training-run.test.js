@@ -78,11 +78,67 @@ test('exiting restores the normal run mode', () => {
 test('walking six tiles completes the move lesson and opens the sprint lesson', () => {
   startTraining();
   assert.equal(currentStepId(), 'move');
+  // The card must stay up for MIN_SHOW_SECONDS before the lesson can complete.
+  for (let i = 0; i < 100; i++) tickTraining(1 / 60);
   // Small steps, as the real plumber moves: a teleport would not count as walking.
   for (let i = 0; i < 14; i++){
     G.plumber.x += 0.5;
     tickTraining(1 / 60);
   }
   assert.equal(currentStepId(), 'sprint');
+  exitTraining();
+});
+
+test('a lesson cannot complete before its card has been up for MIN_SHOW_SECONDS', () => {
+  startTraining();
+  for (let i = 0; i < 14; i++){
+    G.plumber.x += 0.5;
+    tickTraining(1 / 60);
+  }
+  assert.equal(currentStepId(), 'move');
+  exitTraining();
+});
+
+test('skipping a lesson moves to the next one, but the door lesson cannot be skipped', async () => {
+  const { skipTrainingStep } = await import('../../src/game/training.js');
+  startTraining();
+  assert.equal(skipTrainingStep(), true);
+  assert.equal(currentStepId(), 'sprint');
+  for (let i = 0; i < 6; i++) skipTrainingStep();
+  assert.equal(currentStepId(), 'exit');
+  assert.equal(skipTrainingStep(), false);
+  assert.equal(currentStepId(), 'exit');
+  exitTraining();
+});
+
+test('a door held for longer than one cycle ends training only once', () => {
+  startTraining();
+  const done = seen(EVENT.trainingDone);
+  doorCycled();
+  doorCycled();
+  assert.equal(done.length, 1);
+  exitTraining();
+});
+
+test('the sleeper stays asleep during the door lesson', async () => {
+  const { skipTrainingStep } = await import('../../src/game/training.js');
+  startTraining();
+  for (let i = 0; i < 7; i++) skipTrainingStep();
+  assert.equal(currentStepId(), 'exit');
+  G.lifeforms[0].state = 'HUNT';
+  tickTraining(1 / 60);
+  assert.equal(G.lifeforms[0].state, 'DORMANT');
+  exitTraining();
+});
+
+test('skipping every lesson seals both leaks, so the door opens', async () => {
+  const { skipTrainingStep } = await import('../../src/game/training.js');
+  const { hasOpenLeaks } = await import('../../src/sim/leaks.js');
+  startTraining();
+  for (let i = 0; i < 7; i++) skipTrainingStep();
+  assert.equal(currentStepId(), 'exit');
+  assert.equal(G.leaks[0].fixed, true);
+  assert.equal(G.leaks[1].fixed, true);
+  assert.equal(hasOpenLeaks(G), false);
   exitTraining();
 });

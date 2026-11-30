@@ -1,5 +1,6 @@
-import { dismissClear, retryFloor, rollRunSeed, lives, STATE, armReset, resetArmed, resetRun } from '../game/run.js';
-import { activateMenu, beginShift, returnToOrder } from './splash.js';
+import { dismissClear, retryFloor, rollRunSeed, lives, STATE, armReset, resetArmed, resetRun, isTraining } from '../game/run.js';
+import { activateMenu, beginShift, beginTrainingFromTitle, returnToOrder, skipTrainingOffer } from './splash.js';
+import { exitTraining, isTrainingFinished } from '../game/training.js';
 import { togglePause } from './pause.js';
 import { setBinderTab } from './binder.js';
 import { toggleFullscreen, dismissHint } from './fullscreen.js';
@@ -47,6 +48,16 @@ export function bindButtons(){
   const resetRunBtn = document.getElementById('btn-reset-run');
   if (resetRunBtn) resetRunBtn.onclick = ()=>{
     if (!resetArmed){ armReset(); return; }
-    resetRun();
+    // In training the same two-step button leaves the shift without a crew loss or a record.
+    if (isTraining()) exitTraining();
+    else resetRun();
   };
+  // The training pause screen: resume, start a shift (leave training for the order), or the menu.
+  document.getElementById('btn-tp-resume').onclick = ()=>{ if (STATE==='pause' && !isTrainingFinished()) togglePause(); };
+  document.getElementById('btn-tp-shift').onclick  = ()=>{ exitTraining(); returnToOrder(); };
+  document.getElementById('btn-tp-menu').onclick   = ()=>{ exitTraining(); };
+  const trainStart = document.getElementById('btn-training-start');
+  if (trainStart) trainStart.onclick = beginTrainingFromTitle;
+  const trainSkip = document.getElementById('btn-training-skip');
+  if (trainSkip) trainSkip.onclick = skipTrainingOffer;
 }

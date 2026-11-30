@@ -15,9 +15,10 @@
 import { FLOORS } from '../config/tuning.js';
 import { currentTerms } from '../settings/store.js';
 import { G } from '../sim/state.js';
-import { clockText, disarmReset, STATE, transition, runHistory } from '../game/run.js';
+import { clockText, disarmReset, isTraining, STATE, transition, runHistory } from '../game/run.js';
 import { livesHTML } from './hud.js';
 import { openBinder } from './binder.js';
+import { exitTraining, isTrainingFinished } from '../game/training.js';
 
 // ESC or ENTER: pauses a running game, or resumes a paused one.
 export function togglePause(){
@@ -26,6 +27,8 @@ export function togglePause(){
        HUD, held keys, and (through the 'state' event) the audio beds and the
        audio context. */
     transition('pause');
+    // A training pause is painted by the screen listener, so the run pages stay out of it.
+    if (isTraining()) return;
     openBinder('pause', 'run');
     /* The run's numbers on the RUN page, so pausing does not cost the player
        their bearings. Every id below is in index.html. */
@@ -43,6 +46,7 @@ export function togglePause(){
     const timeline = document.getElementById('pause-timeline');
     if (timeline) timeline.innerHTML = renderTimeline();
   }
+  else if (STATE==='pause' && isTraining() && isTrainingFinished()){ exitTraining(); }
   else if (STATE==='pause'){ disarmReset(); transition('play'); }
 }
 

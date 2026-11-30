@@ -129,10 +129,10 @@ export function lose(cause){
   emit(EVENT.dead, { lives, cause, report: runReport(floorIdx+1) });
 }
 
-/* Training is a run mode that never reaches lose(). It owns the flag; the
-   controller in game/training.js sets it, so run.js never imports training. */
+/* Training is a run mode that never reaches lose(). */
 let training = false;
-export function setTraining(v){ training = v; }
+let trainingEnded = false;
+export function setTraining(v){ training = v; trainingEnded = false; }
 export function isTraining(){ return training; }
 
 export function caught(){
@@ -160,7 +160,11 @@ export function outOfTime(){
 
 /* A cycled door in training ends the lesson run, without moving to a next floor. */
 export function doorCycled(){
-  if (training){ emit(EVENT.trainingDone); return; }
+  if (training){
+    G.descend = 0;
+    if (!trainingEnded){ trainingEnded = true; emit(EVENT.trainingDone); }
+    return;
+  }
   nextFloor();
 }
 

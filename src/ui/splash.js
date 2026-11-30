@@ -1,5 +1,7 @@
 import { Audio_ } from '../audio/index.js';
 import { setState, startRun, STATE } from '../game/run.js';
+import { startTraining } from '../game/training.js';
+import { loadTrainingRecord, saveTrainingRecord } from '../settings/training-store.js';
 import { openBinder } from './binder.js';
 
 import { currentTerms } from '../settings/store.js';
@@ -13,7 +15,7 @@ export function syncAmbience(){
 }
 
 /* The title menu. Each entry opens the binder on its own page. */
-export const TITLE_MENU = ['start', 'leaderboard'];
+export const TITLE_MENU = ['start', 'training', 'leaderboard'];
 export let menuIndex = 0;
 
 function paintMenu(){
@@ -49,10 +51,32 @@ export function activateMenu(entry){
   const name = TITLE_MENU[menuIndex];
   if (name === 'leaderboard') {
     openLeaderboard(currentTerms().label, 'splash');
+  } else if (name === 'training') {
+    beginTrainingFromTitle();
+  } else if (!loadTrainingRecord().offered) {
+    // The first PLAY offers training once. Either answer is remembered.
+    showTrainingOffer();
   } else {
-    const tab = name==='start' ? 'order' : name;
-    openShiftBinder(tab);
+    openShiftBinder('order');
   }
+}
+
+/** Shows the one-time training offer that comes before the first PLAY. */
+export function showTrainingOffer(){
+  showScreen('training');
+}
+
+/** START TRAINING, from the offer or the menu entry. */
+export function beginTrainingFromTitle(){
+  saveTrainingRecord({ offered: true });
+  startTraining();
+  syncAmbience();
+}
+
+/** SKIP from the offer: remember the answer, then open the Order page as PLAY would. */
+export function skipTrainingOffer(){
+  saveTrainingRecord({ offered: true });
+  returnToOrder();
 }
 
 /** Returns to the start binder on the Order tab. */

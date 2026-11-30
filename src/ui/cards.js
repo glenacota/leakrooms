@@ -1,6 +1,6 @@
 import { SCORE } from '../config/constants.js';
 import { FLOOR_CLOCK } from '../config/tuning.js';
-import { clearCard, clockText, DEATH_CAUSE, STATE } from '../game/run.js';
+import { clearCard, clockText, DEATH_CAUSE, isTraining, resetArmed, STATE } from '../game/run.js';
 import { scoreRun } from '../game/score.js';
 import { recordLeaderboardResult } from '../settings/leaderboard-store.js';
 import { emit, on, EVENT } from '../util/events.js';
@@ -165,10 +165,14 @@ export function bindCards(){
       ? 'GOOD WORK. MANAGEMENT NOTICES.'
       : 'SEALED. MANAGEMENT HAS NO COMMENT.';
   });
-  on(EVENT.reset, armed => {
+  // The same button restarts a shift, or leaves a training shift when one is running.
+  const syncResetLabel = armed => {
     const b = el('btn-reset-run');
-    if (b) b.textContent = armed ? 'TAP AGAIN — LOSES THE SHIFT' : 'RESTART SHIFT';
-  });
+    if (!b) return;
+    b.textContent = armed ? 'TAP AGAIN — LOSES THE SHIFT' : isTraining() ? 'EXIT TRAINING' : 'RESTART SHIFT';
+  };
+  on(EVENT.reset, syncResetLabel);
+  on(EVENT.state, () => syncResetLabel(resetArmed));
 }
 
 function formatCredits(amount){

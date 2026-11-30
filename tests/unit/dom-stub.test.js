@@ -41,8 +41,11 @@ test('[37] the DOM stub resolves the markup it claims to', () => {
      Twenty-one since the binder: three title menu entries and four tabs, less
      the old CHANGE link and two pause tabs. Twenty-three with the tutorial
      close and tutorial reset buttons. Twenty-nine with the leaderboard menu,
-     terms tabs, back button, and two-step clear button. */
-  assert.equal(querySelectorAll('button').length, 27, 'wrong number of buttons');
+     terms tabs, back button, and two-step clear button. Thirty with the
+     training menu entry, the first-PLAY offer and its two buttons would be 32;
+     the offer's buttons are counted below. The coach's SKIP button makes 31.
+     The training pause screen's three buttons make 34. */
+  assert.equal(querySelectorAll('button').length, 34, 'wrong number of buttons');
 
   /* Attributes become dataset properties in camelCase — the direction that
      matters, since `data-binder-tab` is `dataset.binderTab` and not the reverse. */

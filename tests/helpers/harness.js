@@ -65,6 +65,9 @@ global.localStorage = {
   removeItem(k){ store.delete(k); },
   clear(){ store.clear(); },
 };
+/* The first-PLAY training offer is answered by default, so existing tests keep
+   reaching the binder. The training tests clear this key to see the offer. */
+store.set('leakrooms.training.v1', JSON.stringify({ offered: true, completed: false }));
 
 /* ---- load the game as an ES module ----
    The import has to be dynamic: the stubs above must be installed first, and
