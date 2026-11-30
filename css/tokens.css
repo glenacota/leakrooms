@@ -38,6 +38,10 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
 
+  /* The height of the page footer. Screens reserve it, so the footer never covers a button. 
+     0 until the first measurement and whenever the footer is hidden. */
+  --footer-h: 0px;
+
   /* ---------- Z-index layers ---------- */
   --z-stage: 0;
   --z-touch: 4;

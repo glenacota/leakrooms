@@ -23,6 +23,7 @@ import { initTouch } from './ui/touch.js';
 import { initHaptics } from './ui/haptics.js';
 import { initFullscreen } from './ui/fullscreen.js';
 import { initPerf } from './ui/perf.js';
+import { initFooterSpace } from './ui/footer-space.js';
 import { emit, on, EVENT } from './util/events.js';
 import { mobileVerdict, showMobileNotice, looksHandheld } from './ui/mobile.js';
 import { setFatalHook, setFrameHooks } from './game/loop.js';
@@ -73,6 +74,7 @@ function connect(){
   initHaptics();
   initFullscreen();
   initPerf();
+  initFooterSpace();
 }
 
 function initialize(){
