@@ -123,15 +123,13 @@ export function post(rc){
   ctx.globalAlpha=1;
   ctx.globalCompositeOperation='source-over';
 
-  /* Chroma ghost, from the snapshot (bounded, so no feedback). The offset is in
-     DEVICE pixels: the snapshot is drawn back at canvas size, so a shift of `ca`
-     here is a shift of `ca` on screen. */
+  /* Chroma ghost: one centred blit instead of two offset copies. Two copies at
+     0.03 alpha sum to 0.06 in the centre (edges saw only one), so a single pass
+     at 0.06 alpha is the same look with half the full-screen fill cost. */
   ctx.globalCompositeOperation='lighter';
-  ctx.globalAlpha=0.03*vhs;
-  ctx.imageSmoothingEnabled = false;     // a 4x nearest-neighbour upscale of a 3% smear
-  const ca = 1 + Math.round(Math.random()*2);
-  ctx.drawImage(postCv, -ca, 0, cvs.width, cvs.height);
-  ctx.drawImage(postCv,  ca, 0, cvs.width, cvs.height);
+  ctx.globalAlpha=0.06*vhs;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(postCv, 0, 0, cvs.width, cvs.height);
   ctx.imageSmoothingEnabled = true;
   ctx.globalAlpha=1;
   ctx.globalCompositeOperation='source-over';
