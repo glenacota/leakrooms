@@ -20,9 +20,19 @@ import { livesHTML } from './hud.js';
 import { openBinder } from './binder.js';
 import { exitTraining, isTrainingFinished } from '../game/training.js';
 
+function setPauseText(id, text){
+  const element = document.getElementById(id);
+  if (element) element.textContent = text;
+}
+
+function setPauseMarkup(id, markup){
+  const element = document.getElementById(id);
+  if (element) element.innerHTML = markup;
+}
+
 // ESC or ENTER: pauses a running game, or resumes a paused one.
 export function togglePause(){
-  if (STATE==='play'){
+  if (STATE === 'play'){
     /* transition() handles everything a state change needs: the screen, the
        HUD, held keys, and (through the 'state' event) the audio beds and the
        audio context. */
@@ -32,48 +42,75 @@ export function togglePause(){
     openBinder('pause', 'run');
     /* The run's numbers on the RUN page, so pausing does not cost the player
        their bearings. Every id below is in index.html. */
-    const set = (id, html)=>{ const el = document.getElementById(id); if (el) el.innerHTML = html; };
     const sealed = G.totalLeaks - G.openLeaks;
 
-    set('pause-floor',  `${G.floor+1}/${FLOORS}`);
-    set('pause-clock',   clockText(G.clock));
-    set('pause-leaks',  `${sealed}/${G.totalLeaks}`);
-    set('pause-lives', livesHTML());
+    setPauseText('pause-floor', `${G.floor + 1}/${FLOORS}`);
+    setPauseText('pause-clock', clockText(G.clock));
+    setPauseText('pause-leaks', `${sealed}/${G.totalLeaks}`);
+    setPauseMarkup('pause-lives', livesHTML());
     // The terms are shown as a fact. They cannot be changed from here.
-    set('pause-terms',  currentTerms().label);
+    setPauseText('pause-terms', currentTerms().label);
     /* The timeline: how each floor of this run went, plus the floor in
        progress. runHistory is run-wide and cleared when a new run starts. */
     const timeline = document.getElementById('pause-timeline');
     if (timeline) timeline.innerHTML = renderTimeline();
+    return;
   }
-  else if (STATE==='pause' && isTraining() && isTrainingFinished()){ exitTraining(); }
-  else if (STATE==='pause'){ disarmReset(); transition('play'); }
+  if (STATE !== 'pause') return;
+  if (isTraining() && isTrainingFinished()){
+    exitTraining();
+    return;
+  }
+  disarmReset();
+  transition('play');
 }
 
 /* Builds the timeline rows: every finished floor attempt from runHistory,
    then the floor currently in progress. Each row shows floor, result,
    leaks sealed this floor, and air left. */
 function renderTimeline(){
-  const row = (floor, ok, sealed, total, clockLeft, now)=>{
-    const label = now ? 'now' : (ok ? 'sealed' : 'crew loss');
-    const cls = now ? 'now' : (ok ? 'ok' : 'bad');
-    return `
-<tr${now?' class="now"':''}>
-  <td class="run-timeline-floor">${floor}</td>
-  <td class="binder-status binder-status--${cls}">${label}</td>
-  <td class="run-timeline-leaks">${sealed}/${total}</td>
-  <td class="run-timeline-clock">${clockText(clockLeft)} left</td>
-</tr>`;
-  };
-
   const rows = [];
-  for (const e of runHistory){
-    rows.push(row(e.floor+1, !e.died, e.sealed, e.total, e.clockLeft, false));
+  for (const floorAttempt of runHistory){
+    rows.push(renderTimelineRow({
+      floorNumber: floorAttempt.floor + 1,
+      wasSealed: !floorAttempt.died,
+      sealedLeaks: floorAttempt.sealed,
+      totalLeaks: floorAttempt.total,
+      secondsLeft: floorAttempt.clockLeft,
+      isCurrentFloor: false,
+    }));
   }
   /* The floor in progress is not in runHistory yet, so show it from G. */
   if (G){
     const sealed = G.totalLeaks - G.openLeaks;
-    rows.push(row(G.floor+1, null, sealed, G.totalLeaks, G.clock, true));
+    rows.push(renderTimelineRow({
+      floorNumber: G.floor + 1,
+      wasSealed: false,
+      sealedLeaks: sealed,
+      totalLeaks: G.totalLeaks,
+      secondsLeft: G.clock,
+      isCurrentFloor: true,
+    }));
   }
   return rows.join('');
+}
+
+function renderTimelineRow({ floorNumber, wasSealed, sealedLeaks, totalLeaks, secondsLeft, isCurrentFloor }){
+  let statusLabel = 'crew loss';
+  let statusClass = 'bad';
+  if (isCurrentFloor){
+    statusLabel = 'now';
+    statusClass = 'now';
+  } else if (wasSealed){
+    statusLabel = 'sealed';
+    statusClass = 'ok';
+  }
+
+  return `
+<tr${isCurrentFloor ? ' class="now"' : ''}>
+  <td class="run-timeline-floor">${floorNumber}</td>
+  <td class="binder-status binder-status--${statusClass}">${statusLabel}</td>
+  <td class="run-timeline-leaks">${sealedLeaks}/${totalLeaks}</td>
+  <td class="run-timeline-clock">${clockText(secondsLeft)} left</td>
+</tr>`;
 }

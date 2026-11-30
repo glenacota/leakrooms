@@ -12,9 +12,9 @@ import { cvs, renderScaleIdx, SCALE } from '../render/canvas.js';
 import { STATE } from '../game/run.js';
 
 /* The readout lives in index.html (hidden until ?perf=1 shows it). */
-let EL = null;
-let ticker = null;
-let lastText = '';
+let overlayElement = null;
+let updateInterval = null;
+let lastRenderedText = '';
 
 function locationHasPerf(){
   try {
@@ -27,34 +27,45 @@ function locationHasPerf(){
  * Starts the frame-time overlay. A no-op unless the page was loaded with
  * ?perf=1, and idempotent: calling it again while it runs does nothing.
  *
- * @param {HTMLElement} [el] - the readout element; defaults to #perf in the DOM.
- * @returns {Function|null} a cleanup that stops the ticker, or null.
+ * @param {HTMLElement} [element] - the readout element; defaults to #perf in the DOM.
+ * @returns {Function|null} a cleanup that stops the update interval, or null.
  */
-export function initPerf(el){
-  if (ticker) return null;
+export function initPerf(element){
+  if (updateInterval) return null;
   if (!locationHasPerf()) return null;
-  EL = el || document.getElementById('perf');
-  if (!EL) return null;
-  EL.hidden = false;
-  EL.style.display = '';
-  ticker = setInterval(tick, 500);   // twice per second
+  overlayElement = element || document.getElementById('perf');
+  if (!overlayElement) return null;
+  overlayElement.hidden = false;
+  overlayElement.style.display = '';
+  updateInterval = setInterval(tick, 500);   // twice per second
   tick();
-  return ()=>{ if (ticker){ clearInterval(ticker); ticker = null; } };
+  return () => {
+    if (updateInterval){
+      clearInterval(updateInterval);
+      updateInterval = null;
+    }
+  };
 }
 
 function tick(){
-  const avg = getFrameMsAvg();
-  const refresh = getRefreshMs();
-  const idx = renderScaleIdx;
-  const scale = SCALE;
-  const w = cvs.width, h = cvs.height;
-  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) ? window.devicePixelRatio : 1;
-  const hc = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 0;
+  const averageFrameMs = getFrameMsAvg();
+  const refreshIntervalMs = getRefreshMs();
+  const scaleIndex = renderScaleIdx;
+  const scaleFactor = SCALE;
+  const canvasWidth = cvs.width;
+  const canvasHeight = cvs.height;
+  const devicePixelRatio = (typeof window !== 'undefined' && window.devicePixelRatio)
+    ? window.devicePixelRatio
+    : 1;
+  const hardwareConcurrency = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency)
+    ? navigator.hardwareConcurrency
+    : 0;
   const text =
-    `perf: ${avg.toFixed(1)} ms / ${refresh ? refresh.toFixed(0) : '-'} ms refresh | ` +
-    `scale ${idx} = ${scale.toFixed(2)} | ${w}x${h} | dpr ${dpr} | ${STATE} | hc ${hc}`;
-  if (text !== lastText){
-    lastText = text;
-    EL.textContent = text;
+    `perf: ${averageFrameMs.toFixed(1)} ms / ${refreshIntervalMs ? refreshIntervalMs.toFixed(0) : '-'} ms refresh | ` +
+    `scale ${scaleIndex} = ${scaleFactor.toFixed(2)} | ${canvasWidth}x${canvasHeight} | ` +
+    `dpr ${devicePixelRatio} | ${STATE} | hc ${hardwareConcurrency}`;
+  if (text !== lastRenderedText){
+    lastRenderedText = text;
+    overlayElement.textContent = text;
   }
 }

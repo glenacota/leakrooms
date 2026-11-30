@@ -36,15 +36,18 @@ export function bindButtons(){
 
   /* The title menu buttons open the binder. A click on the title background
      does nothing: the menu is the only way in. */
-  for (const el of document.querySelectorAll('[data-menu]'))
-    el.onclick = ()=> activateMenu(el.dataset.menu);
-  for (const el of document.querySelectorAll('[data-open-leaderboard]'))
-    el.onclick = ()=> openLeaderboard(el.dataset.terms, el.dataset.returnScreen);
+  for (const menuButton of document.querySelectorAll('[data-menu]'))
+    menuButton.onclick = () => activateMenu(menuButton.dataset.menu);
+  for (const leaderboardButton of document.querySelectorAll('[data-open-leaderboard]'))
+    leaderboardButton.onclick = () => openLeaderboard(
+      leaderboardButton.dataset.terms,
+      leaderboardButton.dataset.returnScreen,
+    );
 
   const resetSettingsBtn = document.getElementById('btn-settings-reset');
   if (resetSettingsBtn) resetSettingsBtn.onclick = ()=>{ resetSettings({keepTerms:true}); syncSettingsUI(); };
-  for (const tab of document.querySelectorAll('[data-binder-tab]'))
-    tab.onclick = ()=> setBinderTab(tab.dataset.binderTab);
+  for (const binderTabButton of document.querySelectorAll('[data-binder-tab]'))
+    binderTabButton.onclick = () => setBinderTab(binderTabButton.dataset.binderTab);
   const resetRunBtn = document.getElementById('btn-reset-run');
   if (resetRunBtn) resetRunBtn.onclick = ()=>{
     if (!resetArmed){ armReset(); return; }
@@ -56,8 +59,8 @@ export function bindButtons(){
   document.getElementById('btn-tp-resume').onclick = ()=>{ if (STATE==='pause' && !isTrainingFinished()) togglePause(); };
   document.getElementById('btn-tp-shift').onclick  = ()=>{ exitTraining(); returnToOrder(); };
   document.getElementById('btn-tp-menu').onclick   = ()=>{ exitTraining(); };
-  const trainStart = document.getElementById('btn-training-start');
-  if (trainStart) trainStart.onclick = beginTrainingFromTitle;
-  const trainSkip = document.getElementById('btn-training-skip');
-  if (trainSkip) trainSkip.onclick = skipTrainingOffer;
+  const trainingStartButton = document.getElementById('btn-training-start');
+  if (trainingStartButton) trainingStartButton.onclick = beginTrainingFromTitle;
+  const trainingSkipButton = document.getElementById('btn-training-skip');
+  if (trainingSkipButton) trainingSkipButton.onclick = skipTrainingOffer;
 }

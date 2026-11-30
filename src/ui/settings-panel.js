@@ -15,16 +15,16 @@ export { resetTutorialReplayStatus };
    here and not in the HTML, so the allowed values and their labels cannot
    drift apart. */
 export const SEGMENTS = {
-  difficulty: () => Object.keys(DIFFICULTIES).map(k => [k, DIFFICULTIES[k].label]),
-  waterHue:   () => [['slate','SLATE'],['teal','TEAL'],['violet','VIOLET'],['grey','GREY']],
-  shake:      () => [['off','OFF'],['reduced','REDUCED'],['full','FULL']],
-  flash:      () => [['true','ON'],['false','OFF']],
-  tutorials:    () => [['true','ON'],['false','OFF']],
-  touchHud:   () => [['auto','AUTO'],['always','ALWAYS'],['minimal','MINIMAL']],
-  touchSide:  () => [['left','LEFT'],['right','RIGHT']],
-  haptics:    () => [['true','ON'],['false','OFF']],
-  fullscreen: () => [['auto','AUTO'],['off','OFF']],
-  sprintPush: () => [['light','LIGHT'],['normal','NORMAL'],['firm','FIRM']],
+  difficulty: Object.keys(DIFFICULTIES).map(key => [key, DIFFICULTIES[key].label]),
+  waterHue:   [['slate','SLATE'],['teal','TEAL'],['violet','VIOLET'],['grey','GREY']],
+  shake:      [['off','OFF'],['reduced','REDUCED'],['full','FULL']],
+  flash:      [['true','ON'],['false','OFF']],
+  tutorials:  [['true','ON'],['false','OFF']],
+  touchHud:   [['auto','AUTO'],['always','ALWAYS'],['minimal','MINIMAL']],
+  touchSide:  [['left','LEFT'],['right','RIGHT']],
+  haptics:    [['true','ON'],['false','OFF']],
+  fullscreen: [['auto','AUTO'],['off','OFF']],
+  sprintPush: [['light','LIGHT'],['normal','NORMAL'],['firm','FIRM']],
 };
 
 /* Builds and wires the settings controls from the empty rows in index.html.
@@ -32,22 +32,25 @@ export const SEGMENTS = {
    no separate settings screen to return from: ESC steps from the briefing back
    to the settings page. */
 export function buildSettingsUI(){
-  for (const row of document.querySelectorAll('.seg[data-opt]')){
-    const key = row.dataset.opt;
-    const opts = (SEGMENTS[key] || (()=>[]))();
-    row.innerHTML = '';
-    for (const [val,label] of opts){
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.dataset.value = String(val);
-      b.className = 'btn btn--ghost btn--compact touch-target';
-      b.onclick = ()=> setOption(key, SETTINGS_SCHEMA[key].type === 'enum' ? val : (val==='true'));
-      row.appendChild(b);
+  for (const settingsRow of document.querySelectorAll('.seg[data-opt]')){
+    const settingKey = settingsRow.dataset.opt;
+    const options = SEGMENTS[settingKey] || [];
+    settingsRow.innerHTML = '';
+    for (const [value, label] of options){
+      const button = document.createElement('button');
+      button.textContent = label;
+      button.dataset.value = String(value);
+      button.className = 'btn btn--ghost btn--compact touch-target';
+      button.onclick = () => setOption(
+        settingKey,
+        SETTINGS_SCHEMA[settingKey].type === 'enum' ? value : value === 'true',
+      );
+      settingsRow.appendChild(button);
     }
   }
-  for (const el of document.querySelectorAll('input[type=range][data-opt]')){
-    const key = el.dataset.opt;
-    el.addEventListener('input', ()=> setOption(key, parseFloat(el.value)));
+  for (const slider of document.querySelectorAll('input[type=range][data-opt]')){
+    const settingKey = slider.dataset.opt;
+    slider.addEventListener('input', () => setOption(settingKey, parseFloat(slider.value)));
   }
 
   document.getElementById('btn-reset-tutorials').onclick = () => emit(EVENT.tutorialsReset);
@@ -79,20 +82,21 @@ export function buildSettingsUI(){
    segmented button is pressed, and the difficulty stamps and note. Called after
    any change to the settings. */
 export function syncSettingsUI(){
-  for (const el of document.querySelectorAll('input[type=range][data-opt]')){
-    const v = SETTINGS[el.dataset.opt];
-    if (v !== undefined && Number(el.value) !== v) el.value = v;
+  for (const slider of document.querySelectorAll('input[type=range][data-opt]')){
+    const settingValue = SETTINGS[slider.dataset.opt];
+    if (settingValue !== undefined && Number(slider.value) !== settingValue)
+      slider.value = settingValue;
   }
-  for (const row of document.querySelectorAll('.seg[data-opt]')){
-    const key = row.dataset.opt, cur = String(SETTINGS[key]);
-    for (const b of row.querySelectorAll('button')){
-      b.setAttribute('aria-pressed', String(b.dataset.value === cur));
+  for (const settingsRow of document.querySelectorAll('.seg[data-opt]')){
+    const currentValue = String(SETTINGS[settingsRow.dataset.opt]);
+    for (const button of settingsRow.querySelectorAll('button')){
+      button.setAttribute('aria-pressed', String(button.dataset.value === currentValue));
     }
   }
-  const replay = document.getElementById('btn-reset-tutorials');
+  const replayButton = document.getElementById('btn-reset-tutorials');
   const status = document.getElementById('tutorials-reset-status');
   const replayState = tutorialReplayState();
-  if (replay) replay.disabled = !SETTINGS.tutorials || replayState.pending;
+  if (replayButton) replayButton.disabled = !SETTINGS.tutorials || replayState.pending;
   if (status){
     if (!SETTINGS.tutorials){
       status.textContent = 'Turn on tutorial cards to replay them during play.';
@@ -117,8 +121,9 @@ export function applySettings(){
 /* Wires the settings listener: water tint changes repaint the water surface,
    then settings are applied and the settings UI re-synced. */
 export function bindSettings(){
-  on(EVENT.settingsChanged, key => {
-    if ((key === '*' || key === 'waterHue' || key === 'waterContrast') && G) repaintDirty.water = true;
+  on(EVENT.settingsChanged, settingKey => {
+    if ((settingKey === '*' || settingKey === 'waterHue' || settingKey === 'waterContrast') && G)
+      repaintDirty.water = true;
     applySettings();
     syncSettingsUI();
   });

@@ -37,114 +37,122 @@ const airCells = Array.from({ length:AIR_SEGMENTS }, () => {
    an alert/guide/lore cue displaced by a higher one is held and re-shown when
    the slot frees, if it is still true. Danger repeats its icon alone after the
    first spoken instance. Info waits up to 1.5 s behind a higher cue. */
-const CAT = {
+const CUE_CATEGORIES = {
   danger: { tier: 1, hold: 2800 },
   alert:  { tier: 2, hold: 3400 },
   guide:  { tier: 3, hold: 3400 },
   info:   { tier: 4, hold: 2000, wait: 1500 },
   lore:   { tier: 5, hold: 5200 },
 };
-const HOLDABLE = new Set(['alert', 'guide', 'lore']);
-let cur = null;
-let held = null;
-let waiting = null;   // { cue } info queued behind a higher cue
-let tmr = null;
-let wtmr = null;      // info expiry timer
-const dangerSaid = new Set();
+const HOLDABLE_CUE_CATEGORIES = new Set(['alert', 'guide', 'lore']);
+let currentCue = null;
+let heldCue = null;
+let waitingCue = null;
+let cueTimer = null;
+let infoTimer = null;
+const spokenDangerCues = new Set();
 
 /** Whether a flash cue is still being displayed or held. */
-export function flashBusy(){ return cur !== null || held !== null || waiting !== null; }
+export function flashBusy(){
+  return currentCue !== null || heldCue !== null || waitingCue !== null;
+}
 
-function flashEl(){
+function flashElement(){
   return document.getElementById('flashnote');
 }
 
-function draw(cue){
-  const el = flashEl();
+function drawFlashCue(cue){
+  const element = flashElement();
   if (!cue){
-    el.classList.remove('on', 'icon');
-    el.textContent = '';
-    el.style.opacity = '';
+    element.classList.remove('on', 'icon');
+    element.textContent = '';
+    element.style.opacity = '';
     return;
   }
-  el.innerHTML = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-'+cue.cat+'"/></svg><span class="txt"></span>';
-  const txt = el.querySelector('.txt');
-  if (txt) txt.textContent = cue.text;
-  else el.textContent = cue.text;
-  el.dataset.cat = cue.cat;
-  el.classList.toggle('icon', !!cue.icon);
-  el.classList.toggle('quiet', !SETTINGS.flash);
-  el.style.opacity = '1';
-  el.classList.add('on');
+  element.innerHTML = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-'+cue.cat+'"/></svg><span class="txt"></span>';
+  const textElement = element.querySelector('.txt');
+  if (textElement) textElement.textContent = cue.text;
+  else element.textContent = cue.text;
+  element.dataset.cat = cue.cat;
+  element.classList.toggle('icon', !!cue.icon);
+  element.classList.toggle('quiet', !SETTINGS.flash);
+  element.style.opacity = '1';
+  element.classList.add('on');
 }
 
-function start(cue){
-  cur = cue;
-  draw(cue);
-  clearTimeout(tmr);
-  tmr = setTimeout(done, CAT[cue.cat].hold);
-  if (tmr.unref) tmr.unref();
+function startFlashCue(cue){
+  currentCue = cue;
+  drawFlashCue(cue);
+  clearTimeout(cueTimer);
+  cueTimer = setTimeout(finishFlashCue, CUE_CATEGORIES[cue.cat].hold);
+  if (cueTimer.unref) cueTimer.unref();
 }
 
-function done(){
-  clearTimeout(wtmr);
-  wtmr = null;
-  const h = held;
-  held = null;
-  const w = waiting;
-  waiting = null;
-  cur = null;
-  if (h && HOLDABLE.has(h.cat)){ start(h); return; }
-  if (w){ start(w.cue); return; }
-  draw(null);
+function finishFlashCue(){
+  clearTimeout(infoTimer);
+  infoTimer = null;
+  const nextHeldCue = heldCue;
+  heldCue = null;
+  const nextWaitingCue = waitingCue;
+  waitingCue = null;
+  currentCue = null;
+  if (nextHeldCue && HOLDABLE_CUE_CATEGORIES.has(nextHeldCue.cat)){
+    startFlashCue(nextHeldCue);
+    return;
+  }
+  if (nextWaitingCue){
+    startFlashCue(nextWaitingCue);
+    return;
+  }
+  drawFlashCue(null);
 }
 
-function dropWaiting(){
-  waiting = null;
-  if (!cur) draw(null);
+function dropWaitingInfo(){
+  waitingCue = null;
+  if (!currentCue) drawFlashCue(null);
 }
 
 export function flashReset(){
-  clearTimeout(tmr);
-  clearTimeout(wtmr);
-  cur = null;
-  held = null;
-  waiting = null;
-  wtmr = null;
-  dangerSaid.clear();
-  draw(null);
+  clearTimeout(cueTimer);
+  clearTimeout(infoTimer);
+  currentCue = null;
+  heldCue = null;
+  waitingCue = null;
+  infoTimer = null;
+  spokenDangerCues.clear();
+  drawFlashCue(null);
 }
 
 export function flash(payload){
   if (typeof payload === 'string') payload = { cat: 'info', text: payload };
   const { cat, text } = payload;
-  const tier = CAT[cat].tier;
-  const ct = cur ? CAT[cur.cat].tier : 0;
+  const tier = CUE_CATEGORIES[cat].tier;
+  const currentTier = currentCue ? CUE_CATEGORIES[currentCue.cat].tier : 0;
   let icon = false;
   if (cat === 'danger'){
-    if (dangerSaid.has(text)) icon = true;
-    else dangerSaid.add(text);
+    if (spokenDangerCues.has(text)) icon = true;
+    else spokenDangerCues.add(text);
   }
   const cue = { cat, text, icon };
-  if (!cur){ start(cue); return; }
-  if (tier <= ct){
+  if (!currentCue){ startFlashCue(cue); return; }
+  if (tier <= currentTier){
     /* Newer cue is higher or equal priority: interrupt what is on screen. The
        displaced holdable cue goes into the single hold slot. */
-    if (tier < ct && HOLDABLE.has(cur.cat) && !cur.icon &&
-        (!held || CAT[cur.cat].tier < CAT[held.cat].tier)){
-      held = cur;
+    if (tier < currentTier && HOLDABLE_CUE_CATEGORIES.has(currentCue.cat) && !currentCue.icon &&
+        (!heldCue || CUE_CATEGORIES[currentCue.cat].tier < CUE_CATEGORIES[heldCue.cat].tier)){
+      heldCue = currentCue;
     }
-    start(cue);
+    startFlashCue(cue);
   } else {
     /* Newer cue is lower priority: it waits. Holdable cues are re-shown when
        the slot frees; info waits up to its timeout, then drops. */
-    if (HOLDABLE.has(cat)){
-      if (!held || tier < CAT[held.cat].tier) held = cue;
+    if (HOLDABLE_CUE_CATEGORIES.has(cat)){
+      if (!heldCue || tier < CUE_CATEGORIES[heldCue.cat].tier) heldCue = cue;
     } else if (cat === 'info'){
-      clearTimeout(wtmr);
-      waiting = { cue };
-      wtmr = setTimeout(dropWaiting, CAT[cat].wait);
-      if (wtmr.unref) wtmr.unref();
+      clearTimeout(infoTimer);
+      waitingCue = cue;
+      infoTimer = setTimeout(dropWaitingInfo, CUE_CATEGORIES[cat].wait);
+      if (infoTimer.unref) infoTimer.unref();
     }
   }
 }
@@ -153,9 +161,10 @@ export function flash(payload){
 /* Wires the HUD listeners: show/hide the panel on state change, and refresh
    the lives readout when the crew count changes. */
 export function bindHud(){
-  on(EVENT.hud, showing => {
-    const h = document.getElementById('hud');
-    if (showing) h.classList.add('on'); else h.classList.remove('on');
+  on(EVENT.hud, isShowing => {
+    const hudElement = document.getElementById('hud');
+    if (isShowing) hudElement.classList.add('on');
+    else hudElement.classList.remove('on');
   });
   on(EVENT.lives, renderLives);
 }
@@ -166,21 +175,24 @@ export function bindFlash(){
 }
 
 let touchHudPanel = null;
-let touchHudPrev = null;
+let previousTouchHudSnapshot = null;
 
 /** Updates touch-mode HUD visibility once per simulation frame. */
 export function tickTouchHud(){
   if (!touchHudPanel) touchHudPanel = document.querySelector('.crt-c');
-  const touch = document.documentElement && document.documentElement.dataset.input === 'touch';
-  if (!touch || !G){
+  const isTouchInput = document.documentElement && document.documentElement.dataset.input === 'touch';
+  if (!isTouchInput || !G){
     hudFlag(touchHudPanel, 'touchQuiet', 'hud-quiet', false);
     return;
   }
-  const now = performance.now();
-  const snap = buildHudSnap(G, lives, now);
-  const r = hudVisibility(snap, touchHudPrev, now, SETTINGS.touchHud);
-  touchHudPrev = { lives: snap.lives, lastTriggerMs: r.lastTriggerMs };
-  hudFlag(touchHudPanel, 'touchQuiet', 'hud-quiet', !r.visible);
+  const nowMs = performance.now();
+  const snapshot = buildHudSnap(G, lives, nowMs);
+  const visibility = hudVisibility(snapshot, previousTouchHudSnapshot, nowMs, SETTINGS.touchHud);
+  previousTouchHudSnapshot = {
+    lives: snapshot.lives,
+    lastTriggerMs: visibility.lastTriggerMs,
+  };
+  hudFlag(touchHudPanel, 'touchQuiet', 'hud-quiet', !visibility.visible);
 }
 
 /* ---------- Write-only-when-changed helpers ----------
@@ -189,20 +201,20 @@ export function tickTouchHud(){
    layout for no reason, so each write is skipped if it matches the last value
    written under the same key. */
 const hudCache = Object.create(null);
-function hudSet(el, key, prop, val){
-  if (!el || hudCache[key] === val) return;
-  hudCache[key] = val;
-  if (prop === 'text') el.textContent = val;
-  else if (prop === 'html') el.innerHTML = val;
-  else el.style[prop] = val;
+function hudSet(element, cacheKey, property, value){
+  if (!element || hudCache[cacheKey] === value) return;
+  hudCache[cacheKey] = value;
+  if (property === 'text') element.textContent = value;
+  else if (property === 'html') element.innerHTML = value;
+  else element.style[property] = value;
 }
-function setText(el, text){
-  if (el && el.textContent !== text) el.textContent = text;
+function setText(element, text){
+  if (element && element.textContent !== text) element.textContent = text;
 }
-export function hudFlag(el, key, cls, on){
-  if (!el || hudCache[key] === on) return;
-  hudCache[key] = on;
-  el.classList.toggle(cls, on);
+export function hudFlag(element, cacheKey, className, isActive){
+  if (!element || hudCache[cacheKey] === isActive) return;
+  hudCache[cacheKey] = isActive;
+  element.classList.toggle(className, isActive);
 }
 
 /* Refreshes every readout from the current floor state (G). Called once per
@@ -217,13 +229,15 @@ export function updateHUD(){
   hudSet(HUD.vClock, 'vClock', 'text', clockText(G.clock));
   hudFlag(HUD.clockWrap, 'clockLow', 'low',     G.clock <= 60);
   hudFlag(HUD.clockWrap, 'clockCrit', 'critical', G.clock <= 30);
-  const duration = G.time + G.clock;
-  const fraction = duration > 0 ? Math.max(0, G.clock / duration) : 0;
-  const lit = G.clock > 0 ? Math.ceil(fraction * AIR_SEGMENTS) : 0;
-  for (let i=0; i<AIR_SEGMENTS; i++){
-    hudFlag(airCells[i], `airCell${i}On`, 'on', i < lit);
-    hudFlag(airCells[i], `airCell${i}Edge`, 'edge',
-      G.clock <= 30 && G.clock > 0 && i === lit - 1);
+  const airSupplyDuration = G.time + G.clock;
+  const remainingAirFraction = airSupplyDuration > 0
+    ? Math.max(0, G.clock / airSupplyDuration)
+    : 0;
+  const litAirSegments = G.clock > 0 ? Math.ceil(remainingAirFraction * AIR_SEGMENTS) : 0;
+  for (let segmentIndex = 0; segmentIndex < AIR_SEGMENTS; segmentIndex++){
+    hudFlag(airCells[segmentIndex], `airCell${segmentIndex}On`, 'on', segmentIndex < litAirSegments);
+    hudFlag(airCells[segmentIndex], `airCell${segmentIndex}Edge`, 'edge',
+      G.clock <= 30 && G.clock > 0 && segmentIndex === litAirSegments - 1);
   }
   /* innerHTML is used here because the pips are small HTML spans, and the
      cache above means it is only parsed when a crew member is lost. */
@@ -241,8 +255,9 @@ export function updateHUD(){
 
 // One plumber head per crew member in the run, with spent ones marked "gone".
 export function livesHTML(){
-  const icons = Array.from({length:Math.max(1,runLives)}, (_,i)=>
-    `<svg class="life-pip${i<lives?'':' gone'}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><use href="#i-plumber-head"/></svg>`).join('');
+  const icons = Array.from({ length: Math.max(1, runLives) }, (_, plumberIndex) =>
+    `<svg class="life-pip${plumberIndex < lives ? '' : ' gone'}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><use href="#i-plumber-head"/></svg>`
+  ).join('');
   return `<span class="life-pips" role="img" aria-label="${lives} of ${runLives} crew members remaining">${icons}</span>`;
 }
 
@@ -251,10 +266,11 @@ export function livesHTML(){
 // run is the number still open and the row drains as the floor is fixed.
 export function leaksHTML(){
   if (!G || !G.leaks) return '';
-  const open = G.leaks.filter(L => !L.fixed);
-  const done = G.leaks.filter(L => L.fixed);
-  return open.concat(done)
-    .map(L => `<span class="${L.fixed ? 'done' : 'open'}"></span>`).join('');
+  const openLeaks = G.leaks.filter(leak => !leak.fixed);
+  const sealedLeaks = G.leaks.filter(leak => leak.fixed);
+  return openLeaks.concat(sealedLeaks)
+    .map(leak => `<span class="${leak.fixed ? 'done' : 'open'}"></span>`)
+    .join('');
 }
 
 export function renderLives(){

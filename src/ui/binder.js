@@ -73,8 +73,8 @@ export function openBinder(mode, tab){
   binderMode = mode;
   const screen = document.getElementById('screen-binder');
   if (screen) screen.dataset.binderMode = mode;
-  for (const t of document.querySelectorAll('[data-binder-tab]'))
-    t.hidden = !!(t.dataset.binderFor && t.dataset.binderFor !== mode);
+  for (const tab of document.querySelectorAll('[data-binder-tab]'))
+    tab.hidden = !!(tab.dataset.binderFor && tab.dataset.binderFor !== mode);
   setBinderTab(tab);
 }
 
@@ -85,24 +85,24 @@ export function openBinder(mode, tab){
  * @param {string} [tab]
  */
 export function setBinderTab(tab){
-  const list = tabsFor(binderMode);
+  const modeTabs = tabsFor(binderMode);
   const leavingSettings = binderTab === 'settings' && tab !== 'settings';
-  binderTab = list.includes(tab) ? tab : list[0];
+  binderTab = modeTabs.includes(tab) ? tab : modeTabs[0];
   if (leavingSettings) resetTutorialReplayStatus();
   disarmReset();
-  for (const p of document.querySelectorAll('[data-binder-page]'))
-    p.hidden = p.dataset.binderPage !== binderTab;
-  for (const t of document.querySelectorAll('[data-binder-tab]')){
-    const selected = t.dataset.binderTab === binderTab;
-    t.setAttribute('aria-selected', String(selected));
-    t.tabIndex = selected ? 0 : -1;
+  for (const page of document.querySelectorAll('[data-binder-page]'))
+    page.hidden = page.dataset.binderPage !== binderTab;
+  for (const tabElement of document.querySelectorAll('[data-binder-tab]')){
+    const isSelected = tabElement.dataset.binderTab === binderTab;
+    tabElement.setAttribute('aria-selected', String(isSelected));
+    tabElement.tabIndex = isSelected ? 0 : -1;
   }
   if (binderTab === 'settings') syncSettingsUI();
 }
 
 /** Turns one tab left (-1) or right (+1), wrapping at the ends. @param {number} delta */
 export function stepBinderTab(delta){
-  const list = tabsFor(binderMode);
-  const at = Math.max(0, list.indexOf(binderTab));
-  setBinderTab(list[(at + delta + list.length) % list.length]);
+  const modeTabs = tabsFor(binderMode);
+  const currentIndex = Math.max(0, modeTabs.indexOf(binderTab));
+  setBinderTab(modeTabs[(currentIndex + delta + modeTabs.length) % modeTabs.length]);
 }

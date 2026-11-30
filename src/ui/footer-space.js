@@ -14,8 +14,8 @@ export function initFooterSpace(){
   if (!footer || !root || !root.style || typeof ResizeObserver === 'undefined') return;
   const paint = () => {
     /* A hidden footer takes no space, so the screens get it back. */
-    const h = footer.hidden ? 0 : Math.ceil(footer.getBoundingClientRect().height);
-    root.style.setProperty('--footer-h', h + 'px');
+    const footerHeight = footer.hidden ? 0 : Math.ceil(footer.getBoundingClientRect().height);
+    root.style.setProperty('--footer-h', footerHeight + 'px');
   };
   /* Fires on wrap, rotation and font changes, and on hidden toggles
      (showScreen and hideScreens), because the box goes to zero. */

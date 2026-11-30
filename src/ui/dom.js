@@ -10,8 +10,8 @@ export const SCREENS = ['splash','binder','clear','dead','win','leaderboard','mo
 /** Shows one known screen and hides all others. @param {string} screenId */
 export function showScreen(screenId){
   if (!SCREENS.includes(screenId)) throw new RangeError(`Unknown screen: ${screenId}`);
-  for (const s of SCREENS)
-    document.getElementById('screen-'+s).hidden = s !== screenId;
+  for (const screenName of SCREENS)
+    document.getElementById('screen-' + screenName).hidden = screenName !== screenId;
   const footer = document.getElementById('page-footer');
   if (footer){
     footer.hidden = false;
@@ -19,8 +19,8 @@ export function showScreen(screenId){
   }
 }
 export function hideScreens(){
-  for (const s of SCREENS)
-    document.getElementById('screen-'+s).hidden = true;
+  for (const screenName of SCREENS)
+    document.getElementById('screen-' + screenName).hidden = true;
   const footer = document.getElementById('page-footer');
   if (footer) footer.hidden = true;
 }

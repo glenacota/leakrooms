@@ -30,7 +30,7 @@ export function coarseWithoutFine(coarse, fine){
   return !!coarse && !fine;
 }
 
-function userAgent(){
+function readUserAgent(){
   try {
     const nav = typeof navigator !== 'undefined' ? navigator
               : (typeof window !== 'undefined' ? window.navigator : null);
@@ -38,7 +38,7 @@ function userAgent(){
   } catch { return ''; }
 }
 
-function pointer(){
+function readPointerCapabilities(){
   try {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
       return { coarse:false, fine:false };
@@ -57,26 +57,33 @@ function pointer(){
      'desktop'  play with the keyboard
      'touch'    play with the touch layer
      'blocked'  show the notice */
-export function gateVerdict(ua, hasPointerEvent, coarse, fine){
-  const handheld = looksHandheld(ua) || coarseWithoutFine(coarse, fine);
-  if (!handheld) return 'desktop';
-  return hasPointerEvent && coarse ? 'touch' : 'blocked';
+export function gateVerdict(userAgentString, supportsPointerEvents, hasCoarsePointer, hasFinePointer){
+  const isHandheld = looksHandheld(userAgentString)
+    || coarseWithoutFine(hasCoarsePointer, hasFinePointer);
+  if (!isHandheld) return 'desktop';
+  return supportsPointerEvents && hasCoarsePointer ? 'touch' : 'blocked';
 }
 
 export function mobileVerdict(){
-  const p = pointer();
-  const hasPE = typeof window !== 'undefined' && typeof window.PointerEvent === 'function';
-  return gateVerdict(userAgent(), hasPE, p.coarse, p.fine);
+  const pointerCapabilities = readPointerCapabilities();
+  const supportsPointerEvents = typeof window !== 'undefined'
+    && typeof window.PointerEvent === 'function';
+  return gateVerdict(
+    readUserAgent(),
+    supportsPointerEvents,
+    pointerCapabilities.coarse,
+    pointerCapabilities.fine,
+  );
 }
 
 /* Whether the notice owns the screen. The key handler reads this and does
    nothing, so no key can walk past the card. */
-let blocked = false;
-export function isMobileBlocked(){ return blocked; }
+let mobileNoticeActive = false;
+export function isMobileBlocked(){ return mobileNoticeActive; }
 
 /* Swaps the riser for the notice. Called once, from boot, for a handheld that
    cannot run the touch layer. */
 export function showMobileNotice(){
-  blocked = true;
+  mobileNoticeActive = true;
   showScreen('mobile');
 }

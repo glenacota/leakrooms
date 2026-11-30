@@ -17,12 +17,12 @@ import { catchPresenting, catchSkippable } from '../util/catch-presentation.js';
 /* What ENTER does on each screen. It confirms whatever the screen is asking
    for: start, resume, rewind, run again. */
 export const MODAL_ACTION = {
-  splash: ()=>activateMenu(),
-  binder: ()=>beginShift(),
-  pause:  ()=>togglePause(),
-  clear:  ()=>dismissClear(),
-  dead:   ()=>retryFloor(),
-  win:    ()=>runAgain(),
+  splash: activateMenu,
+  binder: beginShift,
+  pause: togglePause,
+  clear: dismissClear,
+  dead: retryFloor,
+  win: runAgain,
 };
 
 /* Game keys are read from e.code (the physical key), and all other keys from
@@ -108,7 +108,7 @@ function handleKey(e, k){
     return consumed;
   }
 
-  /* The title is a two-entry menu: up and down select, ENTER or SPACE
+  /* The title menu: up and down select, ENTER or SPACE
      confirms. Other keys are consumed so they do not carry into the run. */
   if (STATE==='splash'){
     if (e.repeat) return true;

@@ -8,34 +8,34 @@ import { skipTrainingStep } from '../game/training.js';
 import { paintTutorial } from '../render/tutorial-art.js';
 
 // 'step' while a lesson shows, 'caught' after a catch.
-let mode = 'step';
+let coachCardMode = 'step';
 let stepIndex = 0;
 let collapsed = false;
 
 const el = id => document.getElementById(id);
-const usingTouch = () => !!(document.documentElement && document.documentElement.dataset.input === 'touch');
+const isTouchInput = () => !!(document.documentElement && document.documentElement.dataset.input === 'touch');
 
-function setButton(label){
+function setTutorialButtonLabel(label){
   // The countdown span is unused in training, so it stays empty.
   el('tutorial-label').textContent = label;
   el('tutorial-countdown').textContent = '';
 }
 
-function setCollapsed(value){
-  collapsed = value;
-  el('tutorial-card').setAttribute('data-collapsed', String(value));
-  setButton(value ? 'SHOW' : 'HIDE');
+function setCollapsed(isCollapsed){
+  collapsed = isCollapsed;
+  el('tutorial-card').setAttribute('data-collapsed', String(isCollapsed));
+  setTutorialButtonLabel(isCollapsed ? 'SHOW' : 'HIDE');
 }
 
 // Progress ticks: one per lesson. Done ticks are green, the active one yellow.
-function paintTicks(doneCount, activeIndex){
-  const box = el('training-ticks');
-  box.hidden = false;
-  box.innerHTML = '';
-  TRAINING_STEPS.forEach((_, i) => {
+function paintTicks(completedStepCount, activeStepIndex){
+  const tickContainer = el('training-ticks');
+  tickContainer.hidden = false;
+  tickContainer.innerHTML = '';
+  TRAINING_STEPS.forEach((_, index) => {
     const tick = document.createElement('i');
-    tick.className = i < doneCount ? 'done' : i === activeIndex ? 'current' : '';
-    box.appendChild(tick);
+    tick.className = index < completedStepCount ? 'done' : index === activeStepIndex ? 'current' : '';
+    tickContainer.appendChild(tick);
   });
 }
 
@@ -47,33 +47,32 @@ function paintCard(title, text, artId){
 }
 
 // Skip is offered during a lesson, except the last one: the door cannot be skipped.
-function showSkip(visible){
-  el('training-skip').hidden = !visible;
+function showSkip(isVisible){
+  el('training-skip').hidden = !isVisible;
 }
 
-export function showTrainingStep(id){
-  const index = TRAINING_STEPS.findIndex(step => step.id === id);
-  if (index < 0) return;
-  stepIndex = index;
+export function showTrainingStep(stepId){
+  const nextStepIndex = TRAINING_STEPS.findIndex(step => step.id === stepId);
+  if (nextStepIndex < 0) return;
+  stepIndex = nextStepIndex;
   const step = TRAINING_STEPS[stepIndex];
-  if (!step) return;
-  mode = 'step';
+  coachCardMode = 'step';
   paintCard(`STEP ${stepIndex + 1}/${TRAINING_STEPS.length} · ${step.title}`,
-    usingTouch() ? step.touch : step.kbm, step.art);
+    isTouchInput() ? step.touch : step.kbm, step.art);
   paintTicks(stepIndex, stepIndex);
   setCollapsed(false);
   showSkip(stepIndex < TRAINING_STEPS.length - 1);
 }
 
 export function showTrainingCaught(){
-  mode = 'caught';
+  coachCardMode = 'caught';
   showSkip(false);
   paintCard('CAUGHT · NO CREW LOST',
     'A lifeform reached you. In a real shift this costs a crew member. Your progress is kept. Try again.',
     'lifeform');
   paintTicks(stepIndex, stepIndex);
   setCollapsed(false);
-  setButton('TRY AGAIN');
+  setTutorialButtonLabel('TRY AGAIN');
 }
 
 /**
@@ -83,10 +82,10 @@ export function showTrainingCaught(){
  * @param {boolean} dismiss - false for a key repeat.
  * @returns {boolean} true: the coach handled the key.
  */
-export function coachAct(dismiss = true){
-  if (!dismiss) return true;
-  if (mode === 'step') setCollapsed(!collapsed);
-  else if (mode === 'caught') showTrainingStep(TRAINING_STEPS[stepIndex].id);
+export function coachAct(shouldDismiss = true){
+  if (!shouldDismiss) return true;
+  if (coachCardMode === 'step') setCollapsed(!collapsed);
+  else if (coachCardMode === 'caught') showTrainingStep(TRAINING_STEPS[stepIndex].id);
   return true;
 }
 

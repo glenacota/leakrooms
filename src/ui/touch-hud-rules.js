@@ -36,22 +36,24 @@ const TAIL = {
  * @param {number} livesLeft - lives in the run
  * @param {number} nowMs - the caller's clock
  */
-export function buildHudSnap(G, livesLeft, nowMs){
+export function buildHudSnap(floorState, livesLeft, nowMs){
   let repairProgress = 0;
-  for (const L of G.leaks) if (!L.fixed && L.repair > repairProgress) repairProgress = L.repair;
+  for (const leak of floorState.leaks){
+    if (!leak.fixed && leak.repair > repairProgress) repairProgress = leak.repair;
+  }
   return {
     /* Your own noise, not the building's. The open leaks hiss all the time, so
        the total would keep the panel up for the whole floor. */
-    noise: G.selfNoise,
-    loud: G.selfNoise >= NOISE.LOUD,
-    battery: G.batt,
-    batteryLow: G.batt <= BATTERY.LOW_CHARGE,
-    radarOn: !!G.radar,
-    clockSeconds: G.clock,
+    noise: floorState.selfNoise,
+    loud: floorState.selfNoise >= NOISE.LOUD,
+    battery: floorState.batt,
+    batteryLow: floorState.batt <= BATTERY.LOW_CHARGE,
+    radarOn: !!floorState.radar,
+    clockSeconds: floorState.clock,
     lives: livesLeft,
     repairProgress,
     // The floor's own clock counts up from its start, so the start moment follows from it.
-    floorStartedMs: nowMs - G.time*1000,
+    floorStartedMs: nowMs - floorState.time*1000,
   };
 }
 
@@ -65,36 +67,42 @@ export function buildHudSnap(G, livesLeft, nowMs){
  * @param {string} [mode] - 'always', 'minimal', anything else is 'auto'
  * @returns {{visible:boolean, lastTriggerMs:number}}
  */
-export function hudVisibility(snap, prev, nowMs, mode){
-  let last = prev && Number.isFinite(prev.lastTriggerMs) ? prev.lastTriggerMs : -Infinity;
-  const minimal = mode === 'minimal';
+export function hudVisibility(snapshot, previousSnapshot, nowMs, hudMode){
+  let lastTriggerAtMs = previousSnapshot && Number.isFinite(previousSnapshot.lastTriggerMs)
+    ? previousSnapshot.lastTriggerMs
+    : -Infinity;
+  const isMinimalHud = hudMode === 'minimal';
 
   /* Each entry: is it true now, and how long does it stay after. Minimal mode
      keeps only the two readings that matter every second: noise and the clock. */
-  const noisy = snap.loud || snap.noise >= HUD_RULES.NOISE_FRAC * NOISE.LOUD;
+  const isNoisy = snapshot.loud || snapshot.noise >= HUD_RULES.NOISE_FRAC * NOISE.LOUD;
   const triggers = [
-    ['noise', noisy],
-    ['clock', snap.clockSeconds <= HUD_RULES.CLOCK_S],
+    ['noise', isNoisy],
+    ['clock', snapshot.clockSeconds <= HUD_RULES.CLOCK_S],
   ];
-  if (!minimal){
+  if (!isMinimalHud){
     triggers.push(
-      ['battery', snap.batteryLow || snap.radarOn],
-      ['repair', snap.repairProgress > 0],
-      ['life', !!prev && typeof prev.lives === 'number' && snap.lives < prev.lives],
-      ['floor', nowMs - snap.floorStartedMs < HUD_RULES.FLOOR_START_MS],
+      ['battery', snapshot.batteryLow || snapshot.radarOn],
+      ['repair', snapshot.repairProgress > 0],
+      ['life', !!previousSnapshot && typeof previousSnapshot.lives === 'number' && snapshot.lives < previousSnapshot.lives],
+      ['floor', nowMs - snapshot.floorStartedMs < HUD_RULES.FLOOR_START_MS],
     );
   }
 
   /* A trigger that is true now is recorded as if it fired `tail` ms short of
      now, so one number and one HOLD_MS rule cover every tail length. */
-  let active = false;
-  for (const [name, on] of triggers){
-    if (!on) continue;
-    active = true;
-    last = Math.max(last, nowMs + TAIL[name] - HUD_RULES.HOLD_MS);
+  let hasActiveTrigger = false;
+  for (const [triggerName, isActive] of triggers){
+    if (!isActive) continue;
+    hasActiveTrigger = true;
+    lastTriggerAtMs = Math.max(
+      lastTriggerAtMs,
+      nowMs + TAIL[triggerName] - HUD_RULES.HOLD_MS,
+    );
   }
 
   /* Loud never hides: the panel is where the red mark is. */
-  const visible = mode === 'always' || snap.loud || active || nowMs - last < HUD_RULES.HOLD_MS;
-  return { visible, lastTriggerMs: last };
+  const visible = hudMode === 'always' || snapshot.loud || hasActiveTrigger
+    || nowMs - lastTriggerAtMs < HUD_RULES.HOLD_MS;
+  return { visible, lastTriggerMs: lastTriggerAtMs };
 }

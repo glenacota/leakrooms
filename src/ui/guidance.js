@@ -13,11 +13,24 @@ import { cvs, SCALE } from '../render/canvas.js';
 import { cam } from '../render/render.js';
 
 const STORAGE_KEY = 'leakrooms.tutorials.v1';
-const TUTORIAL_SEC = 9;
+const TUTORIAL_DURATION_SECONDS = 9;
 // Starting value for introducing the water clue early on the first floor.
-const WATER_TUTORIAL_SEC = 20;
+const WATER_TUTORIAL_AT_SECONDS = 20;
 // One active minute gives the player a clear example of elapsed air supply.
-const AIR_TUTORIAL_SEC = 60;
+const AIR_TUTORIAL_AT_SECONDS = 60;
+// Delay the locked-door hint and repeat it slowly while someone waits there.
+const LOCKED_DOOR_CUE_DELAY_MS = 800;
+const LOCKED_DOOR_CUE_REPEAT_MS = 20_000;
+// A small amount of door progress is enough to confirm the player found it.
+const FIRST_FLOOR_DOOR_PROGRESS_THRESHOLD = 0.02;
+// The hint should activate while the plumber is beside the exit tile.
+const DOOR_PROXIMITY_TILES = 1.25;
+// Ignore visibility too faint to make a target readable.
+const PIPE_VISIBILITY_THRESHOLD = 0.02;
+const LIT_TILE_VISIBILITY_THRESHOLD = 0.05;
+// Treat tiny remainder values as zero after repeated frame subtraction.
+const GUIDANCE_TIME_EPSILON = 1e-8;
+const LOUD_NOISE_CUE = 'NOISE.LOUD';
 const TUTORIALS = {
   sprint: {
     title: 'Save your legs',
@@ -56,22 +69,22 @@ const TUTORIALS = {
   }
 };
 
-let completed = new Set();
-let fallback = new Set();
-let queue = [];
-let fallbackQueue = [];
-let current = null;
-let sprinted = false;
-let remaining = 0;
-let hovering = false;
-let focused = false;
-let lastOpenLeaks = 0;
+let completedTutorials = new Set();
+let fallbackGuidesShown = new Set();
+let tutorialQueue = [];
+let fallbackGuideQueue = [];
+let currentTutorial = null;
+let sprintUsedSinceLastStep = false;
+let tutorialSecondsRemaining = 0;
+let isHoveringTutorial = false;
+let tutorialHasFocus = false;
+let openLeakCountBeforeStep = 0;
 let replayPending = false;
 let replayAcknowledged = false;
-const announced = new Set();
-let f1Door = false;
-let doorSince = 0;
-let doorLast = -1e9;
+const announcedCues = new Set();
+let firstFloorDoorCueShown = false;
+let doorPresenceStartedAtMs = null;
+let lastLockedDoorCueAtMs = -Infinity;
 
 /** Returns the tutorial replay state shown by settings. */
 export function tutorialReplayState(){
@@ -83,7 +96,7 @@ export function resetTutorialReplayStatus(){
   replayAcknowledged = false;
 }
 
-function loadCompleted(){
+function loadCompletedTutorials(){
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return new Set();
@@ -96,47 +109,57 @@ function loadCompleted(){
   }
 }
 
-function saveCompleted(){
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...completed])); }
+function saveCompletedTutorials(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedTutorials])); }
   catch (error){ console.warn('Could not save tutorial history:', error); }
 }
 
 function onScreen(x, y){
   if (!SCALE || !cvs.width || !cvs.height) return false;
-  const sx = (x - cam.x)*MAP.TILE_SIZE_PX*SCALE + cvs.width/2 + cam.jx*SCALE;
-  const sy = (y - cam.y)*MAP.TILE_SIZE_PX*SCALE + cvs.height/2 + cam.jy*SCALE;
-  return sx >= 0 && sx < cvs.width && sy >= 0 && sy < cvs.height;
+  const screenX = (x - cam.x)*MAP.TILE_SIZE_PX*SCALE + cvs.width/2 + cam.jx*SCALE;
+  const screenY = (y - cam.y)*MAP.TILE_SIZE_PX*SCALE + cvs.height/2 + cam.jy*SCALE;
+  return screenX >= 0 && screenX < cvs.width && screenY >= 0 && screenY < cvs.height;
 }
 
-function tileVisible(x, y, pipe = false){
+function tileVisible(x, y, isPipe = false){
   const tx = Math.floor(x), ty = Math.floor(y);
   if (tx < 0 || tx >= MAP.WIDTH_TILES || ty < 0 || ty >= MAP.HEIGHT_TILES || !onScreen(x, y)) return false;
   const i = ty*MAP.WIDTH_TILES + tx;
-  return pipe ? G.maskArr[i] > 0.02 : G.maskArr[i] * G.lightArr[i] > 0.05;
+  return isPipe
+    ? G.maskArr[i] > PIPE_VISIBILITY_THRESHOLD
+    : G.maskArr[i] * G.lightArr[i] > LIT_TILE_VISIBILITY_THRESHOLD;
+}
+
+function isTutorialNeeded(tutorialId){
+  if (SETTINGS.tutorials){
+    return !completedTutorials.has(tutorialId)
+      && currentTutorial !== tutorialId
+      && !tutorialQueue.includes(tutorialId);
+  }
+  return !fallbackGuidesShown.has(tutorialId)
+    && !fallbackGuideQueue.includes(tutorialId);
 }
 
 function candidates(){
   const result = [];
-  const sealedJustNow = lastOpenLeaks > 0 && G.openLeaks === 0;
-  lastOpenLeaks = G.openLeaks;
-  const needed = id => SETTINGS.tutorials ? !completed.has(id) && current !== id && !queue.includes(id)
-    : !fallback.has(id) && !fallbackQueue.includes(id);
-  if (sprinted && needed('sprint')) result.push('sprint');
-  if (G.radar && needed('radar')) result.push('radar');
-  if (G.floor === 0 && G.time >= WATER_TUTORIAL_SEC - 1e-8 && needed('water')) result.push('water');
-  if (needed('repair') && G.leaks.some(l => !l.fixed && tileVisible(l.x+0.5, l.y+0.5, true))) result.push('repair');
-  if (needed('lifeform') && G.lifeforms.some(l => tileVisible(l.x, l.y))) result.push('lifeform');
-  if (G.time >= AIR_TUTORIAL_SEC - 1e-8 && needed('airsupply')) result.push('airsupply');
-  if (sealedJustNow && needed('doorCompass')) result.push('doorCompass');
+  const sealedJustNow = openLeakCountBeforeStep > 0 && G.openLeaks === 0;
+  openLeakCountBeforeStep = G.openLeaks;
+  if (sprintUsedSinceLastStep && isTutorialNeeded('sprint')) result.push('sprint');
+  if (G.radar && isTutorialNeeded('radar')) result.push('radar');
+  if (G.floor === 0 && G.time >= WATER_TUTORIAL_AT_SECONDS - GUIDANCE_TIME_EPSILON && isTutorialNeeded('water')) result.push('water');
+  if (isTutorialNeeded('repair') && G.leaks.some(leak => !leak.fixed && tileVisible(leak.x+0.5, leak.y+0.5, true))) result.push('repair');
+  if (isTutorialNeeded('lifeform') && G.lifeforms.some(lifeform => tileVisible(lifeform.x, lifeform.y))) result.push('lifeform');
+  if (G.time >= AIR_TUTORIAL_AT_SECONDS - GUIDANCE_TIME_EPSILON && isTutorialNeeded('airsupply')) result.push('airsupply');
+  if (sealedJustNow && isTutorialNeeded('doorCompass')) result.push('doorCompass');
   return result;
 }
 
 function displayNext(){
-  current = queue.shift();
-  if (!current) return;
-  remaining = TUTORIAL_SEC;
-  showTutorialCard(current, TUTORIALS[current]);
-  syncTutorialCountdown(remaining);
+  currentTutorial = tutorialQueue.shift();
+  if (!currentTutorial) return;
+  tutorialSecondsRemaining = TUTORIAL_DURATION_SECONDS;
+  showTutorialCard(currentTutorial, TUTORIALS[currentTutorial]);
+  syncTutorialCountdown(tutorialSecondsRemaining);
   if (replayPending){
     replayPending = false;
     replayAcknowledged = true;
@@ -145,55 +168,57 @@ function displayNext(){
 }
 
 function clearTutorialCards(){
-  queue = [];
-  current = null;
-  sprinted = false;
-  remaining = 0;
-  hovering = focused = false;
+  tutorialQueue = [];
+  currentTutorial = null;
+  sprintUsedSinceLastStep = false;
+  tutorialSecondsRemaining = 0;
+  isHoveringTutorial = false;
+  tutorialHasFocus = false;
   showTutorialOverlay(false);
 }
 
 function clearPending(){
-  fallbackQueue = [];
+  fallbackGuideQueue = [];
   clearTutorialCards();
-  lastOpenLeaks = 0;
+  openLeakCountBeforeStep = 0;
 }
 
 /** Evaluates player guidance after a completed simulation step. */
-export function tickGuidance(dt = 0){
+export function tickGuidance(deltaSeconds = 0){
   if (STATE !== 'play' || !G) return;
   if (isTraining()) return;
-  const active = current;
-  for (const id of candidates()){
-    if (!SETTINGS.tutorials) fallbackQueue.push(id);
-    else if (!completed.has(id) && !queue.includes(id)) queue.push(id);
+  const activeTutorial = currentTutorial;
+  for (const tutorialId of candidates()){
+    if (!SETTINGS.tutorials) fallbackGuideQueue.push(tutorialId);
+    else tutorialQueue.push(tutorialId);
   }
-  sprinted = false;
-  if (!SETTINGS.tutorials && fallbackQueue.length && !flashBusy()){
-    const id = fallbackQueue.shift();
-    fallback.add(id);
-    emit(EVENT.flash, { cat: 'guide', text: TUTORIALS[id].flash });
+  sprintUsedSinceLastStep = false;
+  if (!SETTINGS.tutorials && fallbackGuideQueue.length && !flashBusy()){
+    const tutorialId = fallbackGuideQueue.shift();
+    fallbackGuidesShown.add(tutorialId);
+    emit(EVENT.flash, { cat: 'guide', text: TUTORIALS[tutorialId].flash });
   }
-  if (active && current === active && !hovering && !focused){
-    remaining = Math.max(0, remaining - dt);
-    if (remaining < 1e-8) dismissTutorial();
-    else syncTutorialCountdown(remaining);
+  if (activeTutorial && currentTutorial === activeTutorial && !isHoveringTutorial && !tutorialHasFocus){
+    tutorialSecondsRemaining = Math.max(0, tutorialSecondsRemaining - deltaSeconds);
+    if (tutorialSecondsRemaining < GUIDANCE_TIME_EPSILON) dismissTutorial();
+    else syncTutorialCountdown(tutorialSecondsRemaining);
   }
-  if (!current && queue.length && SETTINGS.tutorials) displayNext();
+  if (!currentTutorial && tutorialQueue.length && SETTINGS.tutorials) displayNext();
 }
 
 /** Dismisses a visible tutorial card or delegates the action to training. */
-export function dismissTutorial(dismiss = true){
-  if (STATE === 'play' && isTraining()) return coachAct(dismiss);
-  if (STATE !== 'play' || !current) return false;
-  if (!dismiss) return true;
-  completed.add(current);
-  saveCompleted();
-  current = null;
-  if (queue.length) displayNext();
+export function dismissTutorial(shouldDismiss = true){
+  if (STATE === 'play' && isTraining()) return coachAct(shouldDismiss);
+  if (STATE !== 'play' || !currentTutorial) return false;
+  if (!shouldDismiss) return true;
+  completedTutorials.add(currentTutorial);
+  saveCompletedTutorials();
+  currentTutorial = null;
+  if (tutorialQueue.length) displayNext();
   else {
     showTutorialOverlay(false);
-    hovering = focused = false;
+    isHoveringTutorial = false;
+    tutorialHasFocus = false;
   }
   return true;
 }
@@ -201,50 +226,51 @@ export function dismissTutorial(dismiss = true){
 /** Advances locked-door and first-floor door guidance once per frame. */
 export function tickCues(){
   if (!G) return;
-  const now = performance.now();
+  const nowMs = performance.now();
   if (G.openLeaks > 0 && atDoor()){
-    if (!doorSince) doorSince = now;
-    if (now - doorSince >= 800 && now - doorLast >= 20000){
-      doorLast = now;
+    if (doorPresenceStartedAtMs === null) doorPresenceStartedAtMs = nowMs;
+    if (nowMs - doorPresenceStartedAtMs >= LOCKED_DOOR_CUE_DELAY_MS &&
+        nowMs - lastLockedDoorCueAtMs >= LOCKED_DOOR_CUE_REPEAT_MS){
+      lastLockedDoorCueAtMs = nowMs;
       emit(EVENT.flash, { cat: 'alert',
         text: `DOOR LOCKED — ${G.openLeaks} LEAK${G.openLeaks === 1 ? '' : 'S'} STILL OPEN` });
     }
-  } else doorSince = 0;
-  if (G.floor === 0 && !f1Door && G.descend > 0.02){
-    f1Door = true;
+  } else doorPresenceStartedAtMs = null;
+  if (G.floor === 0 && !firstFloorDoorCueShown && G.descend > FIRST_FLOOR_DOOR_PROGRESS_THRESHOLD){
+    firstFloorDoorCueShown = true;
     emit(EVENT.flash, { cat: 'guide', text: 'HOLD STILL AT THE DOOR UNTIL IT OPENS' });
   }
 }
 
 function atDoor(){
   if (!G || !G.plumber || !G.exitTiles) return false;
-  const p = G.plumber;
-  for (const e of G.exitTiles){
-    if (Math.hypot(e.x + 0.5 - p.x, e.y + 0.5 - p.y) < 1.25) return true;
+  const plumber = G.plumber;
+  for (const exitTile of G.exitTiles){
+    if (Math.hypot(exitTile.x + 0.5 - plumber.x, exitTile.y + 0.5 - plumber.y) < DOOR_PROXIMITY_TILES) return true;
   }
   return false;
 }
 
 /** Emits the first cue when the plumber's own noise crosses LOUD. */
 export function tickLoudFlash(){
-  if (!announced.has('NOISE.LOUD') && G && G.selfNoise >= NOISE.LOUD){
-    announced.add('NOISE.LOUD');
+  if (!announcedCues.has(LOUD_NOISE_CUE) && G && G.selfNoise >= NOISE.LOUD){
+    announcedCues.add(LOUD_NOISE_CUE);
     emit(EVENT.flash, { cat: 'danger', text: 'LOUD SOUND. A LIFEFORM MAY HEAR YOU' });
   }
 }
 
 /** Wires tutorial, hint, and training events into the guidance flow. */
 export function bindGuidance(){
-  completed = loadCompleted();
-  fallback = new Set();
+  completedTutorials = loadCompletedTutorials();
+  fallbackGuidesShown = new Set();
   clearPending();
   bindTutorialCard({
-    dismiss: dismissTutorial,
-    hover: value => { hovering = value; },
-    focus: value => { focused = value; },
+    onDismiss: dismissTutorial,
+    onHoverChange: isHovering => { isHoveringTutorial = isHovering; },
+    onFocusChange: hasFocus => { tutorialHasFocus = hasFocus; },
   });
-  on(EVENT.sprint, () => { sprinted = true; });
-  on(EVENT.runStart, () => { fallback.clear(); clearPending(); });
+  on(EVENT.sprint, () => { sprintUsedSinceLastStep = true; });
+  on(EVENT.runStart, () => { fallbackGuidesShown.clear(); clearPending(); });
   on(EVENT.floorBuilt, clearPending);
   on(EVENT.tutorialsReset, resetTutorials);
   on(EVENT.settingsChanged, tutorialSettingChanged);
@@ -263,7 +289,7 @@ function resetTutorials(){
     emit(EVENT.tutorialsResetResult, false);
     return;
   }
-  completed.clear();
+  completedTutorials.clear();
   replayPending = SETTINGS.tutorials;
   replayAcknowledged = false;
   clearTutorialCards();
@@ -273,37 +299,41 @@ function resetTutorials(){
 
 function tutorialSettingChanged(key){
   if (key !== 'tutorials' && key !== '*') return;
-  if (SETTINGS.tutorials) fallbackQueue = [];
+  if (SETTINGS.tutorials) fallbackGuideQueue = [];
   else clearPending();
 }
 
 function stateChanged(){
   if (STATE === 'splash'){
-    announced.clear();
-    f1Door = false;
-    doorSince = 0;
-    doorLast = -1e9;
+    announcedCues.clear();
+    firstFloorDoorCueShown = false;
+    doorPresenceStartedAtMs = null;
+    lastLockedDoorCueAtMs = -Infinity;
   }
   if (STATE === 'pause'){
     showTutorialOverlay(false);
-    hovering = focused = false;
-  } else if (STATE === 'play') showTutorialOverlay(!!current || isTraining());
+    isHoveringTutorial = false;
+    tutorialHasFocus = false;
+  } else if (STATE === 'play') showTutorialOverlay(!!currentTutorial || isTraining());
   else clearPending();
 }
 
-function lifeformHeard({ to }){
-  const msg = to === 'RISING' ? 'SOMETHING WOKE UP'
-    : to === 'SEARCH' ? "IT KNOWS THERE'S SOMEONE HERE"
-    : to === 'HUNT' ? "IT'S COMING AFTER YOU"
-    : null;
-  if (msg && !announced.has(to)){
-    announced.add(to);
-    emit(EVENT.flash, { cat: 'danger', text: msg });
+const HEARD_CUE_BY_STATE = {
+  RISING: 'SOMETHING WOKE UP',
+  SEARCH: "IT KNOWS THERE'S SOMEONE HERE",
+  HUNT: "IT'S COMING AFTER YOU",
+};
+
+function lifeformHeard({ to: nextState }){
+  const cue = HEARD_CUE_BY_STATE[nextState];
+  if (cue && !announcedCues.has(nextState)){
+    announcedCues.add(nextState);
+    emit(EVENT.flash, { cat: 'danger', text: cue });
   }
 }
 
-function trainingStepDone(id){
-  const step = TRAINING_STEPS.find(s => s.id === id);
+function trainingStepDone(stepId){
+  const step = TRAINING_STEPS.find(trainingStep => trainingStep.id === stepId);
   if (step) emit(EVENT.flash, { cat: 'guide', text: `${step.title} DONE` });
 }
 

@@ -4,8 +4,8 @@ import { loadGame } from '../helpers/harness.js';
 import { startRun, transition, STATE } from '../../src/game/run.js';
 import { MAP } from '../../src/config/constants.js';
 import { cam } from '../../src/render/render.js';
-import { emit } from '../../src/util/events.js';
-import { tickGuidance } from '../../src/ui/guidance.js';
+import { emit, EVENT, on } from '../../src/util/events.js';
+import { tickCues, tickGuidance } from '../../src/ui/guidance.js';
 
 const { G, els, store, press } = await loadGame();
 const historyKey = 'leakrooms.tutorials.v1';
@@ -68,6 +68,37 @@ test('active countdown freezes on pause and interaction, then advances the queue
   assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint', 'radar']);
   assert.equal(els['tutorial-overlay'].hidden, true);
   assert.equal(STATE, 'play');
+});
+
+test('locked-door guidance starts its delay when the performance clock is zero', t => {
+  const performanceDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'performance');
+  let nowMs = 0;
+  Object.defineProperty(globalThis, 'performance', {
+    configurable: true,
+    value: { now: () => nowMs },
+  });
+  t.after(() => Object.defineProperty(globalThis, 'performance', performanceDescriptor));
+
+  const flashes = [];
+  const unsubscribe = on(EVENT.flash, cue => flashes.push(cue));
+  t.after(unsubscribe);
+
+  startRun();
+  quietFloor();
+  G.openLeaks = 1;
+  const exitTile = G.exitTiles[0];
+  G.plumber.x = exitTile.x + 0.5;
+  G.plumber.y = exitTile.y + 0.5;
+
+  tickCues();
+  nowMs = 799;
+  tickCues();
+  assert.equal(flashes.length, 0, 'the hint appeared before its delay elapsed');
+
+  nowMs = 800;
+  tickCues();
+  assert.equal(flashes.length, 1);
+  assert.match(flashes[0].text, /^DOOR LOCKED/);
 });
 
 test('death discards visible and queued cards without completing them', () => {

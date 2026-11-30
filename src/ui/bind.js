@@ -29,7 +29,7 @@ export function bindDom(){
 }
 
 function bindSfx(){
-  on(EVENT.sfx, (n, ...a) => play.call(Audio_, n, ...a));
+  on(EVENT.sfx, (soundName, ...soundArgs) => play.call(Audio_, soundName, ...soundArgs));
 }
 
 function bindStateAudio(){

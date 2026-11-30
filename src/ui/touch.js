@@ -28,21 +28,23 @@ import { toggleFullscreen } from './fullscreen.js';
    on the other side. */
 const stickSide = () => SETTINGS.touchSide === 'right' ? 'right' : 'left';
 
-let mode = 'kbm';
-let forced = false;
-let layer = null, ring = null, knob = null;
+let inputMode = 'kbm';
+let forceTouchInput = false;
+let layer = null;
+let stickRing = null;
+let stickKnob = null;
 
-let stick = null;                 // { id, ox, oy } while a finger drives the stick
-const held = new Map();           // pointerId -> { name, el } for fingers on a button
+let activeStick = null;           // { id, ox, oy } while a finger drives the stick
+const heldButtons = new Map();    // pointerId -> { name, element } for fingers on a button
 
-const root = () => document.documentElement;
-const visible = () => mode === 'touch' && STATE === 'play';
+const documentRoot = () => document.documentElement;
+const isTouchLayerVisible = () => inputMode === 'touch' && STATE === 'play';
 
 /* Pixels. A fraction of the short side, so the stick feels the same in portrait
    and landscape, kept inside a range a thumb can use. */
 function stickRadius(){
-  const short = Math.min(window.innerWidth || 0, window.innerHeight || 0);
-  return Math.max(STICK.RADIUS_MIN, Math.min(STICK.RADIUS_MAX, short * STICK.RADIUS_BY_VIEWPORT));
+  const shortSide = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+  return Math.max(STICK.RADIUS_MIN, Math.min(STICK.RADIUS_MAX, shortSide * STICK.RADIUS_BY_VIEWPORT));
 }
 
 function onStickSide(x){
@@ -54,8 +56,9 @@ function onStickSide(x){
    that is captured reports the layer as its target, so this is only used on
    pointerdown. */
 function controlAt(target){
-  for (let n = target; n && n !== layer; n = n.parentNode){
-    if (n.dataset && n.dataset.touch) return { name: n.dataset.touch, el: n };
+  for (let element = target; element && element !== layer; element = element.parentNode){
+    if (element.dataset && element.dataset.touch)
+      return { action: element.dataset.touch, element };
   }
   return null;
 }
@@ -67,25 +70,26 @@ function zeroPad(){ pad.x = 0; pad.y = 0; pad.sprint = false; }
 /* Where the sprint line is, for the dashed marker in css/touch.css. It is the
    `on` threshold of the SPRINT PUSH preset, as a fraction of the ring's size. */
 function paintSprintAt(){
-  if (ring && ring.style && ring.style.setProperty)
-    ring.style.setProperty('--sprint-at', String(sprintThresholds(SETTINGS.sprintPush).on));
+  if (stickRing && stickRing.style && stickRing.style.setProperty)
+    stickRing.style.setProperty('--sprint-at', String(sprintThresholds(SETTINGS.sprintPush).on));
 }
 
-function setSprintClass(on){
-  ring.classList.toggle('sprint', on);
-  ring.classList.toggle('sprinting', on);
+function setSprintClass(isSprinting){
+  stickRing.classList.toggle('sprint', isSprinting);
+  stickRing.classList.toggle('sprinting', isSprinting);
 }
 
 function releaseStick(){
-  stick = null;
+  activeStick = null;
   zeroPad();
-  if (ring){ ring.hidden = true; setSprintClass(false); }
+  if (stickRing){ stickRing.hidden = true; setSprintClass(false); }
 }
 
 function releaseAll(){
   releaseStick();
-  for (const c of held.values()) if (c.el.classList) c.el.classList.remove('down');
-  held.clear();
+  for (const control of heldButtons.values())
+    if (control.element.classList) control.element.classList.remove('down');
+  heldButtons.clear();
 }
 
 /* Tells the stylesheet which side the stick is on, so the radar button can sit
@@ -97,83 +101,89 @@ function layout(){
 
 function refresh(){
   layout();
-  const show = visible();
-  if (layer) layer.hidden = !show;
-  if (!show) releaseAll();
+  const shouldShow = isTouchLayerVisible();
+  if (layer) layer.hidden = !shouldShow;
+  if (!shouldShow) releaseAll();
 }
 
-function setMode(next){
-  if (next !== 'touch' && next !== 'kbm') return;
-  if (forced && next !== 'touch') return;
-  const changed = next !== mode;
-  mode = next;
-  if (root() && root().dataset) root().dataset.input = mode;
+function setInputMode(nextMode){
+  if (nextMode !== 'touch' && nextMode !== 'kbm') return;
+  if (forceTouchInput && nextMode !== 'touch') return;
+  const changed = nextMode !== inputMode;
+  inputMode = nextMode;
+  const root = documentRoot();
+  if (root && root.dataset) root.dataset.input = inputMode;
   if (changed) refresh();
 }
 
-function capture(e){
+function capturePointer(event){
   /* Capture keeps the move and up events coming to the layer when the thumb
      slides over a button or off the screen edge. It throws for a pointer that
      is already gone, which is not worth a crash. */
-  try { if (layer.setPointerCapture) layer.setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+  try {
+    if (layer.setPointerCapture) layer.setPointerCapture(event.pointerId);
+  } catch (_) { /* gone */ }
 }
 
 function onDown(e){
-  if (e.pointerType === 'mouse'){ setMode('kbm'); return; }
-  if (e.pointerType === 'touch') setMode('touch');
-  if (!visible()) return;
+  if (e.pointerType === 'mouse'){ setInputMode('kbm'); return; }
+  if (e.pointerType === 'touch') setInputMode('touch');
+  if (!isTouchLayerVisible()) return;
   if (e.preventDefault) e.preventDefault();
 
-  const c = controlAt(e.target);
-  if (c){
+  const control = controlAt(e.target);
+  if (control){
     /* The fullscreen glyph acts on click (see initTouch), because the browser
        only allows fullscreen from a finished tap. Nothing is captured, so the
        click can reach it. */
-    if (c.name === 'fullscreen') return;
+    if (control.action === 'fullscreen') return;
     /* A finger that lands on a button belongs to that button until it lifts. It
        never becomes the stick. */
-    if (held.has(e.pointerId)) return;
-    held.set(e.pointerId, c);
-    if (c.el.classList) c.el.classList.add('down');
-    capture(e);
-    if (c.name === 'radar') toggleRadar();
-    else if (c.name === 'pause') togglePause();
+    if (heldButtons.has(e.pointerId)) return;
+    heldButtons.set(e.pointerId, control);
+    if (control.element.classList) control.element.classList.add('down');
+    capturePointer(e);
+    if (control.action === 'radar') toggleRadar();
+    else if (control.action === 'pause') togglePause();
     return;
   }
 
   // One stick finger at a time, and only on the stick side.
-  if (stick || !onStickSide(e.clientX)) return;
-  stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
-  capture(e);
-  const r = stickRadius();
-  ring.style.left = e.clientX + 'px';
-  ring.style.top = e.clientY + 'px';
-  ring.style.width = ring.style.height = (2 * r) + 'px';
-  knob.style.transform = 'translate(0px,0px)';
+  if (activeStick || !onStickSide(e.clientX)) return;
+  activeStick = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
+  capturePointer(e);
+  const radius = stickRadius();
+  stickRing.style.left = e.clientX + 'px';
+  stickRing.style.top = e.clientY + 'px';
+  stickRing.style.width = stickRing.style.height = (2 * radius) + 'px';
+  stickKnob.style.transform = 'translate(0px,0px)';
   paintSprintAt();
-  ring.hidden = false;
+  stickRing.hidden = false;
 }
 
 function onMove(e){
-  if (!stick || e.pointerId !== stick.id) return;
-  const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy;
-  const r = stickRadius();
-  const s = stickMap(dx, dy, r, pad.sprint, SETTINGS.sprintPush);
-  pad.x = s.x; pad.y = s.y; pad.sprint = s.sprint;
+  if (!activeStick || e.pointerId !== activeStick.id) return;
+  const dx = e.clientX - activeStick.ox;
+  const dy = e.clientY - activeStick.oy;
+  const radius = stickRadius();
+  const movement = stickMap(dx, dy, radius, pad.sprint, SETTINGS.sprintPush);
+  pad.x = movement.x;
+  pad.y = movement.y;
+  pad.sprint = movement.sprint;
 
   // The knob follows the thumb but stops at the ring.
-  const len = Math.hypot(dx, dy);
-  const k = len > r ? r / len : 1;
-  knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
-  setSprintClass(s.sprint);
+  const distance = Math.hypot(dx, dy);
+  const scaleToRing = distance > radius ? radius / distance : 1;
+  stickKnob.style.transform = `translate(${dx * scaleToRing}px,${dy * scaleToRing}px)`;
+  setSprintClass(movement.sprint);
 }
 
 function onUp(e){
-  if (stick && e.pointerId === stick.id) releaseStick();
-  const c = held.get(e.pointerId);
-  if (c){
-    if (c.el.classList) c.el.classList.remove('down');
-    held.delete(e.pointerId);
+  if (activeStick && e.pointerId === activeStick.id) releaseStick();
+  const control = heldButtons.get(e.pointerId);
+  if (control){
+    if (control.element.classList) control.element.classList.remove('down');
+    heldButtons.delete(e.pointerId);
   }
 }
 
@@ -182,47 +192,51 @@ function onUp(e){
    change INTO portrait pauses, and nothing resumes: the player taps RESUME on
    the pause screen once the phone is back sideways. `mq` is a MediaQueryList for
    the portrait-and-coarse query; it is a parameter so a test can drive it. */
-export function bindRotate(mq){
-  if (!mq || typeof mq.addEventListener !== 'function') return;
-  const onChange = e => { if (e.matches && STATE === 'play') togglePause(); };
-  mq.addEventListener('change', onChange);
+export function bindRotate(mediaQuery){
+  if (!mediaQuery || typeof mediaQuery.addEventListener !== 'function') return;
+  const onChange = event => {
+    if (event.matches && STATE === 'play') togglePause();
+  };
+  mediaQuery.addEventListener('change', onChange);
   // Already upright at load: nothing is playing yet, so there is nothing to pause.
 }
 
 // Wires the layer. Called once from boot().
 export function initTouch(){
   layer = document.getElementById('touch');
-  ring = document.getElementById('touch-ring');
-  knob = document.getElementById('touch-knob');
-  if (!layer || !ring || !knob) return;
+  stickRing = document.getElementById('touch-ring');
+  stickKnob = document.getElementById('touch-knob');
+  if (!layer || !stickRing || !stickKnob) return;
 
   layer.addEventListener('pointerdown', onDown);
   layer.addEventListener('pointermove', onMove);
   layer.addEventListener('pointerup', onUp);
   layer.addEventListener('pointercancel', onUp);
-  layer.addEventListener('click', e => {
-    const c = controlAt(e.target);
-    if (c && c.name === 'fullscreen') toggleFullscreen();
+  layer.addEventListener('click', event => {
+    const control = controlAt(event.target);
+    if (control && control.action === 'fullscreen') toggleFullscreen();
   });
   // A long press must not open the browser menu over the controls.
-  layer.addEventListener('contextmenu', e => { if (e.preventDefault) e.preventDefault(); });
+  layer.addEventListener('contextmenu', event => {
+    if (event.preventDefault) event.preventDefault();
+  });
 
   /* Before a layer exists a touch cannot reach it, so the first touch is seen
      on the document. A pointer that arrives while the layer is off is only
      used to switch modes. */
-  document.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch') setMode('touch');
-    else if (e.pointerType === 'mouse') setMode('kbm');
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') setInputMode('touch');
+    else if (event.pointerType === 'mouse') setInputMode('kbm');
   }, true);
 
   /* Pinch-zoom on the play view does nothing in touch mode: a two-finger
      pinch must not scale the page under the game. Not active in kbm mode. */
   document.addEventListener('gesturestart', e => {
-    if (mode === 'touch' && e.preventDefault) e.preventDefault();
+    if (inputMode === 'touch' && e.preventDefault) e.preventDefault();
   });
 
   on(EVENT.state, refresh);
-  on(EVENT.inputMode, setMode);
+  on(EVENT.inputMode, setInputMode);
   on(EVENT.inputLost, releaseAll);
   /* A finger that is down when the side changes would be on the wrong half. */
   on(EVENT.settingsChanged, key => {
@@ -236,8 +250,8 @@ export function initTouch(){
     bindRotate(window.matchMedia('(orientation: portrait) and (pointer: coarse)'));
   }
 
-  const q = globalThis.location && globalThis.location.search;
-  forced = !!q && new URLSearchParams(q).get('input') === 'touch';
-  setMode(forced ? 'touch' : 'kbm');
+  const queryString = globalThis.location && globalThis.location.search;
+  forceTouchInput = !!queryString && new URLSearchParams(queryString).get('input') === 'touch';
+  setInputMode(forceTouchInput ? 'touch' : 'kbm');
   refresh();
 }

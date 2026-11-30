@@ -312,23 +312,24 @@ test('the pause screen is the binder with the run written on it', () => {
   t.assert(A.binderTab==='manual', 'the right arrow did not turn the pause tab');
   press('ArrowRight'); press('ArrowRight');
   t.assert(A.binderTab==='run', 'the tabs do not wrap');
-  const txt = id=> els[id] ? els[id].innerHTML : '';
+  const text = id => els[id] ? els[id].textContent : '';
+  const markup = id => els[id] ? els[id].innerHTML : '';
   press('Escape');
   A.togglePause();
-  t.assert(txt('pause-floor')==='3/5', `depth reads "${txt('pause-floor')}" on floor 3`);
-  t.assert(txt('pause-leaks').includes('0/'), `the leak tally reads "${txt('pause-leaks')}"`);
-  t.assert(txt('pause-clock')===A.clockText(G.clock), 'the clock on the run page is not the clock in state');
+  t.assert(text('pause-floor')==='3/5', `depth reads "${text('pause-floor')}" on floor 3`);
+  t.assert(text('pause-leaks').includes('0/'), `the leak tally reads "${text('pause-leaks')}"`);
+  t.assert(text('pause-clock')===A.clockText(G.clock), 'the clock on the run page is not the clock in state');
 
   /* The life pips include the spent ones, matching the count the HUD shows. */
   A.lives = Math.max(1, A.runLives-1);
   A.STATE='play'; A.togglePause();
-  t.assert(/gone/.test(txt('pause-lives')), 'a spent life is not drawn as spent on the run page');
+  t.assert(/gone/.test(markup('pause-lives')), 'a spent life is not drawn as spent on the run page');
   A.lives = A.runLives;
 
   G.openLeaks = 0;
   A.STATE='play'; A.togglePause();
-  t.assert(txt('pause-leaks')===`${G.totalLeaks}/${G.totalLeaks}`,
-    `with every leak sealed the tally reads "${txt('pause-leaks')}"`);
+  t.assert(text('pause-leaks')===`${G.totalLeaks}/${G.totalLeaks}`,
+    `with every leak sealed the tally reads "${text('pause-leaks')}"`);
 
   /* ENTER resumes from the run page. */
   A.STATE='play'; A.togglePause();
@@ -343,7 +344,7 @@ test('the pause screen is the binder with the run written on it', () => {
   t.assert(A.runLives===1, 'clocking in on HARD did not set the attempts to 1');
   t.assert(G.clock===A.DIFFICULTIES.hard.clock, 'the floor was not built with the HARD clock');
   A.togglePause();
-  t.assert(txt('pause-terms')==='HARD', `the run page reads "${txt('pause-terms')}" on HARD`);
+  t.assert(text('pause-terms')==='HARD', `the run page reads "${text('pause-terms')}" on HARD`);
 
   /* The manual is written for the terms: it follows the choice. */
   const prose = (id)=> (els[id] ? els[id].textContent : '');

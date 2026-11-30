@@ -20,28 +20,34 @@ import { DIFFICULTIES } from '../config/presets.js';
 
 /* Turns seconds into words for the field manual: 240 is "4 minutes", 150 is
    "2 minutes 30 seconds". */
-export function proseClock(s){
-  const m = Math.floor(s/60), r = Math.round(s%60);
-  const mins = m ? `${m} minute${m===1?'':'s'}` : '';
-  const secs = r ? `${r} second${r===1?'':'s'}` : '';
-  return [mins, secs].filter(Boolean).join(' ') || 'no time at all';
+export function proseClock(seconds){
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.round(seconds % 60);
+  const minuteText = minutes ? `${minutes} minute${minutes === 1 ? '' : 's'}` : '';
+  const secondText = remainingSeconds
+    ? `${remainingSeconds} second${remainingSeconds === 1 ? '' : 's'}`
+    : '';
+  return [minuteText, secondText].filter(Boolean).join(' ') || 'no time at all';
 }
 
 // A clock as the HUD writes it: 150 is "2:30".
-function clockWords(s){
-  return `${s/60} min`;
+function clockWords(seconds){
+  return `${seconds / 60} min`;
 }
 
 /* Writes the current terms into every place that shows them: the note under
    the chooser, the pause page, and the clock and seal times in the field
    manual. */
 export function paintTerms(){
-  const d = currentTerms();
-  const set = (id, txt)=>{ const el = document.getElementById(id); if (el) el.textContent = txt; };
-  set('pause-terms', d.label);
-  set('manual-repair', `${d.repairTime} sec`);
-  set('note-difficulty',
-    `${d.lives} crew member${d.lives===1?'':'s'} \u00b7 ${clockWords(d.clock)} air supply per floor \u00b7 ${d.repairTime} sec to seal a leak`);
+  const terms = currentTerms();
+  const setText = (id, text) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = text;
+  };
+  setText('pause-terms', terms.label);
+  setText('manual-repair', `${terms.repairTime} sec`);
+  setText('note-difficulty',
+    `${terms.lives} crew member${terms.lives === 1 ? '' : 's'} \u00b7 ${clockWords(terms.clock)} air supply per floor \u00b7 ${terms.repairTime} sec to seal a leak`);
 }
 
 /**
@@ -51,11 +57,12 @@ export function paintTerms(){
  * @param {KeyboardEvent} e
  * @returns {boolean} true if the key was one of the chooser's.
  */
-export function handleTermsKey(e){
-  const list = Object.keys(DIFFICULTIES);
-  if (/^[1-9]$/.test(e.key) && +e.key <= list.length){
-    setOption('difficulty', list[+e.key-1]);
-    e.preventDefault();
+export function handleTermsKey(event){
+  const difficultyKeys = Object.keys(DIFFICULTIES);
+  const selectedIndex = Number(event.key) - 1;
+  if (/^[1-9]$/.test(event.key) && selectedIndex < difficultyKeys.length){
+    setOption('difficulty', difficultyKeys[selectedIndex]);
+    event.preventDefault();
     return true;
   }
   return false;

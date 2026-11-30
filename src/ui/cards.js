@@ -4,6 +4,7 @@ import { emit, on, EVENT } from '../util/events.js';
 import { buildShiftReport } from './shift-report.js';
 
 const el = id => document.getElementById(id);
+const LOW_AIR_REMAINING_RATIO = 0.34;
 
 function elapsed(time){
   return `${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`;
@@ -72,56 +73,68 @@ export function bindCards(){
   winStats.addEventListener('animationend', event => {
     if (event.animationName === 'end-stamp' && STATE === 'win') emit(EVENT.sfx, 'stamp');
   });
-  on(EVENT.dead, ({ lives, cause, report }) => {
-    const title = el('dead-title');
-    const sub = el('dead-sub');
-    const subMsg = el('dead-sub-message');
-    const btn = el('btn-retry');
-    const tape = el('dead-tape');
-    const over = el('dead-over');
-    el('dead-wrap').scrollTop = 0;
-    if (lives > 0){
-      tape.hidden = false;
-      over.hidden = true;
-      if (cause === DEATH_CAUSE.CAUGHT) title.textContent = 'FATAL ATTACK';
-      else if (cause === DEATH_CAUSE.CLOCK) title.textContent = 'RESPIRATORY FAILURE';
-      btn.textContent = 'SEND NEXT CREW MEMBER';
-      sub.textContent = `CREW COUNT: ${lives}`;
-      subMsg.textContent = 'We mourn the loss of a valued employee.\nDeployment of the replacement resource is underway.';
-    } else {
-      tape.hidden = true;
-      over.hidden = false;
-      if (report){
-        const shiftReport = buildShiftReport(report, false);
-        el('dead-stats').innerHTML = endReport(report, false, shiftReport);
-      }
-      btn.textContent = 'TRY AGAIN';
-    }
-  });
-  on(EVENT.win, report => {
-    el('win-wrap').scrollTop = 0;
-    const shiftReport = buildShiftReport(report, true);
-    winStats.innerHTML = endReport(report, true, shiftReport);
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      emit(EVENT.sfx, 'stamp');
-  });
-  on(EVENT.clearShow, () => {
-    el('clear-clock').textContent = clockText(clearCard.clock);
-    el('clear-floor').textContent = clearCard.floor+1;
-    el('clear-leaks').textContent = clearCard.leaks;
-    el('clear-forms').textContent = clearCard.lifeforms;
-    el('clear-sub').textContent = clearCard.clock >= FLOOR_CLOCK*0.34
-      ? 'GOOD WORK. MANAGEMENT NOTICES.'
-      : 'SEALED. MANAGEMENT HAS NO COMMENT.';
-  });
-  // The same button restarts a shift, or leaves a training shift when one is running.
-  const syncResetLabel = armed => {
-    const b = el('btn-reset-run');
-    if (!b) return;
-    b.textContent = armed ? 'TAP AGAIN — LOSES THE SHIFT' : isTraining() ? 'EXIT TRAINING' : 'RESTART SHIFT';
-  };
+  on(EVENT.dead, syncDeathCard);
+  on(EVENT.win, report => syncWinCard(winStats, report));
+  on(EVENT.clearShow, syncFloorClearCard);
   on(EVENT.reset, syncResetLabel);
   on(EVENT.state, () => syncResetLabel(resetArmed));
+}
+
+function syncDeathCard({ lives, cause, report }){
+  const title = el('dead-title');
+  const sub = el('dead-sub');
+  const subMessage = el('dead-sub-message');
+  const retryButton = el('btn-retry');
+  const tape = el('dead-tape');
+  const endReportCard = el('dead-over');
+  el('dead-wrap').scrollTop = 0;
+  if (lives > 0){
+    tape.hidden = false;
+    endReportCard.hidden = true;
+    if (cause === DEATH_CAUSE.CAUGHT) title.textContent = 'FATAL ATTACK';
+    else if (cause === DEATH_CAUSE.CLOCK) title.textContent = 'RESPIRATORY FAILURE';
+    retryButton.textContent = 'SEND NEXT CREW MEMBER';
+    sub.textContent = `CREW COUNT: ${lives}`;
+    subMessage.textContent = 'We mourn the loss of a valued employee.\nDeployment of the replacement resource is underway.';
+    return;
+  }
+
+  tape.hidden = true;
+  endReportCard.hidden = false;
+  if (report){
+    const shiftReport = buildShiftReport(report, false);
+    el('dead-stats').innerHTML = endReport(report, false, shiftReport);
+  }
+  retryButton.textContent = 'TRY AGAIN';
+}
+
+function syncWinCard(winStats, report){
+  el('win-wrap').scrollTop = 0;
+  const shiftReport = buildShiftReport(report, true);
+  winStats.innerHTML = endReport(report, true, shiftReport);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    emit(EVENT.sfx, 'stamp');
+}
+
+function syncFloorClearCard(){
+  el('clear-clock').textContent = clockText(clearCard.clock);
+  el('clear-floor').textContent = clearCard.floor + 1;
+  el('clear-leaks').textContent = clearCard.leaks;
+  el('clear-forms').textContent = clearCard.lifeforms;
+  el('clear-sub').textContent = clearCard.clock >= FLOOR_CLOCK * LOW_AIR_REMAINING_RATIO
+    ? 'GOOD WORK. MANAGEMENT NOTICES.'
+    : 'SEALED. MANAGEMENT HAS NO COMMENT.';
+}
+
+// The same button restarts a shift, or leaves training when it is running.
+function syncResetLabel(isArmed){
+  const resetButton = el('btn-reset-run');
+  if (!resetButton) return;
+  if (isArmed){
+    resetButton.textContent = 'TAP AGAIN — LOSES THE SHIFT';
+    return;
+  }
+  resetButton.textContent = isTraining() ? 'EXIT TRAINING' : 'RESTART SHIFT';
 }
 
 function formatCredits(amount){

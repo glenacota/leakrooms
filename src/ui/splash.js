@@ -3,7 +3,6 @@ import { setState, startRun, STATE } from '../game/run.js';
 import { startTraining } from '../game/training.js';
 import { loadTrainingRecord, saveTrainingRecord } from '../settings/training-store.js';
 import { openBinder } from './binder.js';
-
 import { currentTerms } from '../settings/store.js';
 import { openLeaderboard } from './leaderboard.js';
 import { showScreen } from './dom.js';
@@ -14,14 +13,18 @@ export function syncAmbience(){
   Audio_.ambience(STATE==='splash' || STATE==='binder' || STATE==='clear');
 }
 
-/* The title menu. Each entry opens the binder on its own page. */
+/* The title menu routes to a shift, training, or the leaderboard. */
 export const TITLE_MENU = ['start', 'training', 'leaderboard'];
 export let menuIndex = 0;
 
 function paintMenu(){
-  TITLE_MENU.forEach((name, i)=>{
-    const el = document.getElementById('menu-' + name);
-    if (el){ el.classList.toggle('sel', i===menuIndex); el.setAttribute('aria-current', String(i===menuIndex)); }
+  TITLE_MENU.forEach((menuEntry, index) => {
+    const menuButton = document.getElementById('menu-' + menuEntry);
+    if (menuButton){
+      const isSelected = index === menuIndex;
+      menuButton.classList.toggle('sel', isSelected);
+      menuButton.setAttribute('aria-current', String(isSelected));
+    }
   });
 }
 
@@ -32,26 +35,28 @@ export function moveMenu(delta){
 }
 
 /** Sets the title menu selection by name or index. @param {string|number} which */
-export function selectMenu(which){
-  const i = typeof which==='number' ? which : TITLE_MENU.indexOf(which);
-  if (i >= 0){ menuIndex = i; paintMenu(); }
+export function selectMenu(menuEntryOrIndex){
+  const selectedIndex = typeof menuEntryOrIndex === 'number'
+    ? menuEntryOrIndex
+    : TITLE_MENU.indexOf(menuEntryOrIndex);
+  if (selectedIndex >= 0){ menuIndex = selectedIndex; paintMenu(); }
 }
 
-function openShiftBinder(tab){
+function openShiftBinder(tabName){
   setState('binder');
-  openBinder('shift', tab);
+  openBinder('shift', tabName);
   showScreen('binder');
   syncAmbience();
 }
 
 /** Opens the binder from the title for the selected (or given) menu entry. @param {string} [entry] */
-export function activateMenu(entry){
+export function activateMenu(menuEntry){
   if (STATE!=='splash') return;
-  if (entry) selectMenu(entry);
-  const name = TITLE_MENU[menuIndex];
-  if (name === 'leaderboard') {
+  if (menuEntry) selectMenu(menuEntry);
+  const selectedMenuEntry = TITLE_MENU[menuIndex];
+  if (selectedMenuEntry === 'leaderboard') {
     openLeaderboard(currentTerms().label, 'splash');
-  } else if (name === 'training') {
+  } else if (selectedMenuEntry === 'training') {
     beginTrainingFromTitle();
   } else if (!loadTrainingRecord().offered) {
     // The first PLAY offers training once. Either answer is remembered.
