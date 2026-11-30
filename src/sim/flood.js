@@ -21,6 +21,7 @@
 
 import { LEAK, MAP, TILE_TYPES, WATER } from '../config/constants.js';
 import { emit, EVENT } from '../util/events.js';
+import { markWetTile } from '../util/repaint.js';
 import { hasOpenLeaks, openLeakSpots } from './leaks.js';
 import { distanceField } from './path.js';
 
@@ -164,6 +165,10 @@ export function tickFlood(floodState, dt) {
   const fronts = floodState.leakFront;
   const prevMax = floodState.wetFront;
   let newMax = 0, moved = false;
+  /* When every open leak shares the same front, reach is "within that front of
+     the nearest leak" — a single field lookup instead of scanning every leak per
+     tile. Track uniformity here so the tile loop can take the fast path. */
+  let uniformFront = -1, allUniform = true;
   for (let k = 0; k < fronts.length; k++) {
     const prev = fronts[k];
     const next = floodState.leaks[k].fixed
@@ -172,6 +177,10 @@ export function tickFlood(floodState, dt) {
     if (next !== prev) moved = true;
     fronts[k] = next;
     if (next > newMax) newMax = next;
+    if (next > 0) {
+      if (uniformFront < 0) uniformFront = next;
+      else if (uniformFront !== next) allUniform = false;
+    }
   }
   floodState.wetFront = newMax;
   if (!moved && floodState.wetEdgeD < 0) return;
@@ -193,7 +202,12 @@ export function tickFlood(floodState, dt) {
   for (let n = 0; n <= hi; n++) {
     const i = floodState.wetByDist[n];
     const cur = floodState.wetArr[i];
-    const target = leakReaches(floodState, i) ? 1 : 0;
+    /* Uniform fronts: every open leak reaches the same radius, so the nearest-leak
+       field answers "reached" in one lookup. Diverged fronts (after a seal) fall
+       back to scanning each leak's own field. */
+    const target = (allUniform && uniformFront >= 0 && floodState.openLeaks === floodState.leaks.length)
+      ? (floodState.waterDist[i] <= uniformFront ? 1 : 0)
+      : (leakReaches(floodState, i) ? 1 : 0);
     // Unchanged tiles are still looked at, because the edge is derived from every tile in the range.
     if (cur !== target) {
       const next = cur + (target - cur) * k;
@@ -204,7 +218,7 @@ export function tickFlood(floodState, dt) {
       sum += snapped - cur;
       floodState.wetArr[i] = snapped;
       changed = true;
-      emit(EVENT.tileChanged, i);
+      markWetTile(i);
     }
     if (floodState.wetArr[i] > WATER.EDGE_THRESHOLD) edge = floodState.waterDist[i];
   }
