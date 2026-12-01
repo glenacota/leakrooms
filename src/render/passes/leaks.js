@@ -53,6 +53,11 @@ function drawPipe(ctx, P, ox, oy, U){
   ctx.restore();
   bodyPath(ctx, P, ox, oy, U);
   ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, U*0.02); ctx.stroke();
+  drawCollars(ctx, P, ox, oy, U);
+}
+
+/* The three flanges on the pipe: end, mid and top. */
+function drawCollars(ctx, P, ox, oy, U){
   for (const k of ['endCollar', 'midCollar', 'topCollar']){
     const r = P.rects[k];
     ctx.fillStyle = COLLAR; rect(ctx, r, ox, oy, U);

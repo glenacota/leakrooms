@@ -38,7 +38,7 @@ export function render(t){
 
   clearFrame();
   drawWorld(rc);
-  drawLightingAndPipes(rc);
+  drawLightingAndLeaks(rc);
   applyPostProcessing(rc);
   drawRepairSparks(rc);
   drawReadableCues(rc, t);
@@ -66,7 +66,7 @@ function drawWorld(rc){
   ctx.restore();
 }
 
-function drawLightingAndPipes(rc){
+function drawLightingAndLeaks(rc){
   lighting(rc);
   leaks(rc);
 }

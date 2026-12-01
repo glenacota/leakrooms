@@ -70,7 +70,7 @@ export function drawDoor(e, t){
      the band's height. */
   const OW = MAP.TILE_SIZE_PX*0.40, OH = WALL.FACE_HEIGHT_PX*0.60;
   const hw = OW/2, hh = OH/2;
-  
+
   const rot = 0;
 
   ctx.save();
@@ -78,10 +78,18 @@ export function drawDoor(e, t){
   ctx.save();
   ctx.rotate(rot);
 
-  /* The lamp's glow on the wall, drawn before the door itself. It is how the
-     state reads from the next room, which is the only time you are far enough
-     away for it to matter. */
   doorSprites();
+  drawDoorGlow(t, armed);
+  drawDoorOpening(hw, hh, OW, OH);
+  drawDoorLeaf(hw, hh, OW, OH, open, armed);
+  drawDoorLamp(hw, hh, armed, t);
+
+  ctx.restore();          // undo the rotation, keep the translation to the door
+  ctx.restore();
+}
+
+/* The lamp's glow on the wall, drawn before the door itself. */
+function drawDoorGlow(t, armed){
   if (armed){
     const p = 0.5 + 0.5*Math.sin(t*0.010);            // READY pulses
     ctx.globalAlpha = 0.16+0.14*p;
@@ -90,26 +98,29 @@ export function drawDoor(e, t){
   }
   ctx.drawImage(glowSprite, -GLOW_R, -GLOW_R);
   ctx.globalAlpha = 1;      // the glow carries its own brightness; the door does not
+}
 
+/* The dark opening cut into the wall, plus its frame outline and sill.
+   Painted on the lit face, a fill would erase the wallpaper the door was
+   placed on, so the wall shows through the gaps. */
+function drawDoorOpening(hw, hh, OW, OH){
   // The opening, darker than the wall it is cut into
   ctx.fillStyle = 'rgba(16,20,12,0.88)';
   ctx.fillRect(-hw, -hh, OW, OH);
 
-  /* The frame is an outline (two jambs and a head) and not a filled shape.
-     Painted on the lit face, a fill would erase the wallpaper the door was
-     placed on, so now the wall shows through the gaps. */
+  /* The frame is an outline (two jambs and a head) and not a filled shape. */
   ctx.strokeStyle = '#9c9a68'; ctx.lineWidth = 2.5;
   ctx.strokeRect(-hw-1.5, -hh-1.5, OW+3, OH+3);
   ctx.strokeStyle = 'rgba(40,38,24,0.5)'; ctx.lineWidth = 1;
   ctx.strokeRect(-hw-3, -hh-3, OW+6, OH+6);
   ctx.fillStyle = 'rgba(120,118,70,0.55)';
   ctx.fillRect(-hw-1.5, hh+1.5, OW+3, 1.5);            // the sill, catching the room light
+}
 
-  /* The door leaf. It is hinged on the left jamb, so the free edge is the one
-     that moves: toward the hinge, and down toward the viewer, because a door in
-     a wall on a floor plan swings out into the room. The far edge cannot rise
-     (it would leave its own frame), so the shape is built from the hinge edge,
-     which never moves. */
+/* The swinging door leaf, its recessed panel, handle and hinges.
+   The leaf is hinged on the left jamb, so the free edge moves toward the
+   hinge and down toward the viewer: a door in a wall swings out into the room. */
+function drawDoorLeaf(hw, hh, OW, OH, open, armed){
   const hx = -hw;
   const fx = hx + OW*(1 - 0.52*open);
   const top = -hh + OH*0.26*open;
@@ -135,8 +146,10 @@ export function drawDoor(e, t){
   // Hinges sit on the jamb, not the leaf, so there is something fixed for the crank to turn around
   ctx.fillStyle = '#6f6c47';
   ctx.fillRect(-hw-3.5, -hh+3, 2.5, 4.5); ctx.fillRect(-hw-3.5, hh-7.5, 2.5, 4.5);
+}
 
-  // The lamp: green when the level can end, red when it cannot
+/* The lamp: green when the level can end, red when it cannot. */
+function drawDoorLamp(hw, hh, armed, t){
   const lx = hw + 5, ly = -hh + 1;
   const lit = armed ? (0.6 + 0.4*Math.sin(t*0.010)) : 0.5;
   const col = armed ? '#cdf3bd' : '#d8503c';
@@ -147,10 +160,6 @@ export function drawDoor(e, t){
   ctx.beginPath(); ctx.arc(lx, ly, 2.4, 0, TAU); ctx.fill();
   ctx.strokeStyle = 'rgba(28,26,20,0.65)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(lx, ly, 2.4, 0, TAU); ctx.stroke();
-
-  ctx.restore();          // undo the rotation, keep the translation to the door
-
-  ctx.restore();
 }
 
 /* The crank feedback for the door hold: the outer track plus the green fill
@@ -226,16 +235,16 @@ const DORMANT_FILL = Array.from({length:20}, (_,i)=>{
 });
 
 /** Draws the dormant lifeform's shadow and static at the given position. */
-export function drawDormantLifeform(g, x, y, t){
-  g.fillStyle='rgba(6,5,3,0.5)';
-  g.beginPath();
-  g.ellipse(x, y+4, MAP.TILE_SIZE_PX*0.36, MAP.TILE_SIZE_PX*0.20, 0,0,6.283);
-  g.fill();
+export function drawDormantLifeform(ctx, x, y, t){
+  ctx.fillStyle='rgba(6,5,3,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(x, y+4, MAP.TILE_SIZE_PX*0.36, MAP.TILE_SIZE_PX*0.20, 0,0,6.283);
+  ctx.fill();
   for (let i=0;i<20;i++){
     const sx = x + Math.sin(i*3.7 + t*0.01)*MAP.TILE_SIZE_PX*0.25;
     const sy = y + Math.cos(i*2.3 + t*0.008)*MAP.TILE_SIZE_PX*0.10;
-    g.fillStyle = DORMANT_FILL[i];
-    g.fillRect(sx, sy, 2, 2);
+    ctx.fillStyle = DORMANT_FILL[i];
+    ctx.fillRect(sx, sy, 2, 2);
   }
 }
 

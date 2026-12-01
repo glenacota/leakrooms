@@ -76,23 +76,8 @@ export function buildFrame(t){
   if (MAP.WIDTH_TILES > halfW * 2) cam.x = Math.max(halfW, Math.min(MAP.WIDTH_TILES - halfW, cam.x));
   if (MAP.HEIGHT_TILES > halfH * 2) cam.y = Math.max(halfH, Math.min(MAP.HEIGHT_TILES - halfH, cam.y));
 
-  /* The catch kick: a short push of the view toward the lifeform that caught
-     the plumber. It is zero outside the catch beat, and reduced motion skips it. */
-  let kx = 0, ky = 0;
-  if (catchPresenting() && shakeScale > 0){
-    const k = catchProgress(t);
-    const amp = Math.sin(k * Math.PI) * (1 - k) * 0.35 * MAP.TILE_SIZE_PX * shakeScale;
-    let near = null, nd = Infinity;
-    for (const lf of G.lifeforms){
-      const d = (lf.x - p.x) ** 2 + (lf.y - p.y) ** 2;
-      if (d < nd){ nd = d; near = lf; }
-    }
-    if (near && nd > 0){
-      const d = Math.sqrt(nd);
-      kx = -(near.x - p.x) / d * amp;
-      ky = -(near.y - p.y) / d * amp;
-    }
-  }
+  /* The catch kick: a short push of the view toward the lifeform that caught the plumber. */
+  let {kx, ky} = computeCatchKick(t, shakeScale, p);
 
   const catchX = kx, catchY = ky;
   kx += impact.x;
@@ -117,6 +102,35 @@ export function buildFrame(t){
   const w2sy = wy => SCALE * (wy * MAP.TILE_SIZE_PX + ty);
 
   // The visible tile range (with a margin), so the passes only draw what is on screen
+  const {x0, y0, x1, y1, vw, vh} = visibleTileRange(cam, T, halfW, halfH);
+
+  return { t, dt, tx, ty, dx, dy, x0, y0, x1, y1, vw, vh, T, w2sx, w2sy, p };
+}
+
+/* The catch kick aimed at the nearest lifeform while the catch beat plays.
+   Returns zero when the beat is not active or shake is off. */
+function computeCatchKick(t, shakeScale, p){
+  let kx = 0, ky = 0;
+  if (catchPresenting() && shakeScale > 0){
+    const k = catchProgress(t);
+    const amp = Math.sin(k * Math.PI) * (1 - k) * 0.35 * MAP.TILE_SIZE_PX * shakeScale;
+    let near = null, nd = Infinity;
+    for (const lf of G.lifeforms){
+      const d = (lf.x - p.x) ** 2 + (lf.y - p.y) ** 2;
+      if (d < nd){ nd = d; near = lf; }
+    }
+    if (near && nd > 0){
+      const d = Math.sqrt(nd);
+      kx = -(near.x - p.x) / d * amp;
+      ky = -(near.y - p.y) / d * amp;
+    }
+  }
+  return { kx, ky };
+}
+
+/* The tile range visible through the camera, expanded by a one-tile margin so
+   edge tiles are never half-cut. Returns the clamped range and its size. */
+function visibleTileRange(cam, T, halfW, halfH){
   const tlx = Math.floor(cam.x - cvs.width / (2 * T)) - 1;
   const tly = Math.floor(cam.y - cvs.height / (2 * T)) - 1;
   const tw = Math.ceil(cvs.width / T) + 3;
@@ -126,10 +140,7 @@ export function buildFrame(t){
   const y0 = Math.max(0, tly);
   const x1 = Math.min(MAP.WIDTH_TILES - 1, tlx + tw);
   const y1 = Math.min(MAP.HEIGHT_TILES - 1, tly + th);
-  const vw = x1 - x0 + 1;
-  const vh = y1 - y0 + 1;
-
-  return { t, dt, tx, ty, dx, dy, x0, y0, x1, y1, vw, vh, T, w2sx, w2sy, p };
+  return { x0, y0, x1, y1, vw: x1 - x0 + 1, vh: y1 - y0 + 1 };
 }
 
 function tickCameraShake(t, shakeScale){

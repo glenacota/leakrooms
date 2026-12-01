@@ -62,12 +62,6 @@ export function paintSplashPlan(){
     for (const L of (G.leaks || [])){
       ctx.fillRect(ox+px(L.x+0.5)-dz/2, px(L.y+0.5)-dz/2, dz, dz);
     }
-    const p = G.player;
-    if (p){
-      ctx.strokeStyle = 'rgba(143,196,204,0.9)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(ox+px(p.x), px(p.y), Math.max(4, cell*1.1), 0, 6.284); ctx.stroke();
-    }
   }
   // The far layer is a copy of the same painting, not a second drawing
   if (far && far.getContext){
