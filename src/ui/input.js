@@ -7,7 +7,7 @@ import { STATE, dismissClear, retryFloor, revealDeath, runAgain } from '../game/
 import { resize } from '../render/canvas.js';
 import { togglePause } from './pause.js';
 import { toggleFullscreen } from './fullscreen.js';
-import { backSplash, beginShift, activateMenu, moveMenu } from './splash.js';
+import { backSplash, beginShift, activateMenu, moveMenu, skipTrainingOffer } from './splash.js';
 import { binderTab, stepBinderTab } from './binder.js';
 import { handleTermsKey } from './terms.js';
 import { isMobileBlocked } from './mobile.js';
@@ -78,6 +78,11 @@ function handleKey(e, k){
   /* ESC goes one step back: from the binder to the title, and from a pause
      back into the run. It works on every binder tab. On the title there is
      nothing behind it, so it does nothing. */
+  // On the first-PLAY training offer, ESC skips it (the offer shows "ESC SKIP").
+  if (e.key==='Escape' && STATE==='splash' && !document.getElementById('screen-training').hidden){
+    skipTrainingOffer();
+    return true;
+  }
   if (e.key==='Escape' && backSplash()) return true;
 
   const inBinder = STATE==='binder' || STATE==='pause';

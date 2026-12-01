@@ -6,7 +6,9 @@
    not change. It imports run.js and floor.js only: never ui/ or render/. */
 
 import { BATTERY, LEAK, MOVEMENT } from '../config/constants.js';
-import { FLOOR_CLOCK } from '../config/tuning.js';
+import { DIFFICULTIES } from '../config/presets.js';
+import { applyDifficulty, FLOOR_CLOCK } from '../config/tuning.js';
+import { currentTerms } from '../settings/store.js';
 import { TRAINING } from '../config/training.js';
 import { TRAINING_STEPS } from '../config/training-steps.js';
 import { buildFloor, buildTrainingFloor } from './floor.js';
@@ -59,6 +61,8 @@ export function currentStepNumber(){
 export function startTraining(){
   if (isTraining()) return;
   setTraining(true);
+  // Training always plays on NORMAL terms, so its lesson timings hold whatever the saved terms are.
+  applyDifficulty(DIFFICULTIES.normal);
   // A training shift never counts toward the run's totals.
   setRunStat({ noises:0, deaths:0, sealed:0 });
   const level = buildTrainingFloor();
@@ -84,6 +88,8 @@ export function isTrainingFinished(){
 export function exitTraining(){
   if (!isTraining()) return;
   setTraining(false);
+  // Back to the terms the player saved.
+  applyDifficulty(currentTerms());
   step = 0;
   checkpoint = null;
   sleeper = null;

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
-import { FLOOR_CLOCK } from '../../src/config/tuning.js';
+import { FLOOR_CLOCK, REPAIR_TIME } from '../../src/config/tuning.js';
+import { setOption } from '../../src/settings/store.js';
 import { caught, doorCycled, floorIdx, lives, outOfTime, STATE, isTraining, setTraining } from '../../src/game/run.js';
 import { currentStepId, exitTraining, startTraining, tickTraining } from '../../src/game/training.js';
 import { on, EVENT } from '../../src/util/events.js';
@@ -141,4 +142,13 @@ test('skipping every lesson seals both leaks, so the door opens', async () => {
   assert.equal(G.leaks[1].fixed, true);
   assert.equal(hasOpenLeaks(G), false);
   exitTraining();
+});
+
+test('training plays on NORMAL terms and restores the saved terms on exit', () => {
+  setOption('difficulty', 'relaxed');
+  startTraining();
+  assert.equal(REPAIR_TIME, 5.0);
+  exitTraining();
+  assert.equal(REPAIR_TIME, 7.0);
+  setOption('difficulty', 'normal');
 });
