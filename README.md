@@ -48,6 +48,10 @@ The INVOICE on the end card is also the score of a shift. Each terms level (RELA
 The total can be negative. On the same terms a failed shift always scores below a completed one.
 
 
+## 🎓 First shift
+
+The first PLAY offers a training shift: a floor with no crew at risk and no score. It teaches movement, sprint, the radar, the water, sealing leaks, the sleeper and the door, in several lessons. A coach card explains each one. A lesson can be skipped, and ESC skips the offer. Training always plays on NORMAL terms. It is replayable from the title menu under TRAINING.
+
 ## 🕹️ Controls
 
 | Key | Action |

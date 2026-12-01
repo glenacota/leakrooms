@@ -249,6 +249,21 @@ Code: `G.seenBy`, `render/passes/post.js`.
 The small corner panel showing air supply, crew and leak marks.
 Code: `#hud`, `ui/hud.js`.
 
+## Training shift
+
+**Training shift**
+A short, replayable floor with no crew at risk and no score. It runs lessons in order, from movement to the door. A catch resets the plumber to the lesson's checkpoint. It is offered once, before the first PLAY, and is always on NORMAL terms. Saved terms come back on exit.
+Code: `game/training.js`, `config/training.js`, `config/training-steps.js`, `sim/training-floor.js`. `isTraining()` in `game/run.js` is the flag.
+Avoid: "tutorial run" in code. Player copy says "training shift" or "training".
+
+**Coach**
+The tutorial card used during a training shift. It shows the current lesson's copy and art, and a row of ticks for progress. It does not pause play. Its button hides or shows the card.
+Code: `ui/training-coach.js`, reusing `#tutorial-overlay`.
+
+**Training pause**
+The pause screen during a training shift. It has no run numbers and no settings. It offers RESUME TRAINING, START A SHIFT and MAIN MENU. After the door it shows the completion compliment with the last two only.
+Code: `ui/training-pause.js`, `#screen-training-pause`.
+
 ## Pending decisions
 
 These terms are used inconsistently today. Pick one per row, then update the code, the tests and the copy in one change.
