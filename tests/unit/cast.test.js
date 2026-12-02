@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { softAssert } from '../helpers/soft-assert.js';
 import { paintedReach } from '../helpers/geometry.js';
 import { loadGame } from '../helpers/harness.js';
-import { LIFEFORM, MAP, TILE_TYPES, PLUMBER, RADAR, WALL } from '../../src/config/constants.js';
+import { LIFEFORM, MAP, TILE_TYPES, PLUMBER } from '../../src/config/constants.js';
 
 const { A, G, els, calls } = await loadGame();
 const buildFloor = A.buildFloor;

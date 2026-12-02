@@ -2,11 +2,11 @@ import test from 'node:test';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
 import { on, off, EVENT } from '../../src/util/events.js';
-import { MAP, TILE_TYPES, LEAK, MOVEMENT, NOISE, WALL } from '../../src/config/constants.js';
+import { MAP, TILE_TYPES, WALL } from '../../src/config/constants.js';
 import { soundBearing } from '../../src/sim/noise.js';
 import { tickAudio } from '../../src/sim/update.js';
 
-const { A, G, els, calls } = await loadGame();
+const { A, G } = await loadGame();
 const buildFloor = A.buildFloor;
 const update = A.update;
 const keys = A.keys;

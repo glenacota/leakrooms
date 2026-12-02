@@ -257,7 +257,7 @@ test('[UI] pageshow restores the canvas size without resuming the run', async ()
     /* resize() announces itself on the 'resize' bus, so subscribing there tells
      us whether pageshow actually resized. resize() is a no-op when the size is
      already right, so the test changes the canvas size first to make it stale. */
-    const { on, off } = await import('../../src/util/events.js');
+    const { on } = await import('../../src/util/events.js');
     let resizeEmitted = 0;
     const offResize = on('resize', () => {
       resizeEmitted++;

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
-import { TILE_TYPES, WALL } from '../../src/config/constants.js';
+import { TILE_TYPES } from '../../src/config/constants.js';
 
 const { A, G } = await loadGame();
 const buildFloor = A.buildFloor;

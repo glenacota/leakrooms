@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
-import { MAP, MOVEMENT, NOISE } from '../../src/config/constants.js';
+import { MAP, MOVEMENT } from '../../src/config/constants.js';
 import { startRun, transition, STATE } from '../../src/game/run.js';
 import { cam } from '../../src/render/render.js';
 import { resetSettings, setOption } from '../../src/settings/store.js';

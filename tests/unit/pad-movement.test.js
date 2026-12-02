@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
-import { MOVEMENT, NOISE, WALL } from '../../src/config/constants.js';
+import { MOVEMENT, NOISE } from '../../src/config/constants.js';
 import { pad, clearInput } from '../../src/sim/keys.js';
 import { on, EVENT } from '../../src/util/events.js';
 

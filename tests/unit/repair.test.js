@@ -2,7 +2,7 @@ import test from 'node:test';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
 
-const { A, G, calls } = await loadGame();
+const { A, G } = await loadGame();
 const keys = A.keys;
 const buildFloor = A.buildFloor;
 const update = A.update;
@@ -18,8 +18,6 @@ test('[16] the repair — five seconds, standing still', () => {
   const sa = softAssert();
   console.log('[16] the repair — five seconds, standing still');
   {
-    const W = 76;
-
     /* --- placing the player ON a leak, without fighting unstick() ---
      WHICH leak is the argument: every assertion below is about a single riser,
      and on a four-riser level the interesting question is whether the game seals

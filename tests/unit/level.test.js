@@ -161,7 +161,6 @@ test('every generated floor is connected, playable and lit', () => {
     }
     t.assert(nan === 0, `seed ${s}: ${nan} NaN light samples`);
     t.assert(maxL > 0.9 && maxL <= 2.2, `seed ${s}: peak light ${maxL.toFixed(2)} out of range`);
-    const frac = lit / g.length;
     let floorTiles = 0,
       visible = 0,
       bright = 0;

@@ -1,12 +1,9 @@
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
 import { on } from '../../src/util/events.js';
 
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
-const { A, G, els, calls, store, press } = await loadGame();
-const emitNoise = A.emitNoise;
+const { A, G, els } = await loadGame();
 const buildFloor = A.buildFloor;
 
 /* The level table and the clock are the promises this file defends. Other
@@ -246,7 +243,6 @@ test('the run is five levels, three minutes and one door', () => {
       G.stat.sealed !== sealed,
       'this assertion needs G.stat to differ from the run total or it proves nothing'
     );
-    const card = els['end-stats'].innerHTML;
     t.assert(
       A.runStat.noises === noises,
       `the run tally has ${A.runStat.noises} noises, want ${noises}`

@@ -4,9 +4,6 @@ import { mulberry32 } from '../../src/util/rng.js';
 import { hash2 } from '../../src/util/hash.js';
 
 test('mulberry32 deterministic', () => {
-  const a = mulberry32(0xc0ffee)();
-  const b = mulberry32(0xc0ffee)();
-  // same seed -> same first output
   const r1 = mulberry32(0xc0ffee);
   const r2 = mulberry32(0xc0ffee);
   assert.equal(r1(), r2());

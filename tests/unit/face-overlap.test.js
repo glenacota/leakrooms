@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
-import { MAP, TILE_TYPES, PLUMBER, WALL } from '../../src/config/constants.js';
+import { MAP, PLUMBER, WALL } from '../../src/config/constants.js';
 
 const { A, G } = await loadGame();
 const W = MAP.WIDTH_TILES;

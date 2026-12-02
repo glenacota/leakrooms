@@ -19,7 +19,6 @@ test('light is scoped to the room you are standing in', () => {
   const t = softAssert();
   const W = 76,
     H = 76,
-    DARK = A.ROOM_LIGHT.DARK_LEVEL,
     HOP = A.ROOM_LIGHT.SCOPE_FALLOFF;
 
   const hopsFrom = (start) => {
@@ -246,8 +245,7 @@ test('light is scoped to the room you are standing in', () => {
     );
     if (aRi >= 0 && bRi >= 0) {
       standIn(aRi);
-      const a = G.rooms[aRi],
-        b = G.rooms[bRi];
+      const b = G.rooms[bRi];
       // a floor tile of A and of B to sample, found the same way
       const tileOf = (ri) => {
         const r = G.rooms[ri];
@@ -346,9 +344,6 @@ test('light is scoped to the room you are standing in', () => {
       const end = at(best.run - 1);
       t.assert(end.mask <= far.mask + 1e-6, 'the corridor gets brighter toward the far end');
     }
-  }
-  function regionOfIdx(i) {
-    return A.internals.regionOf[i];
   }
 });
 

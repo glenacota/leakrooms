@@ -146,7 +146,6 @@ export function tickParticles(dt) {
  * @param {object} rc - the render frame context (x0..x1 tile viewport for culling)
  */
 export function drawParticles(rc) {
-  const { x0, y0, x1, y1 } = rc;
   const rscale = 1 / SCALE; // device px -> world px
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

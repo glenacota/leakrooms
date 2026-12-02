@@ -1,7 +1,7 @@
 /* Player-like navigation over the real simulation. The bot still uses the
    complete grid for routing and is not a substitute for human playtests. */
 import { bfsPath } from './bot.js';
-import { MAP, TILE_TYPES, WATER, NOISE } from '../../src/config/constants.js';
+import { MAP, TILE_TYPES, WATER } from '../../src/config/constants.js';
 import { on } from '../../src/util/events.js';
 
 const W = MAP.WIDTH_TILES,

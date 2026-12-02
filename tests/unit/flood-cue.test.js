@@ -6,7 +6,6 @@ const { A, G } = await loadGame();
 const keys = A.keys;
 const buildFloor = A.buildFloor;
 const update = A.update;
-const render = A.render;
 A.setHeadless(true, true);
 
 /* ============ TEST 17: the water is a usable cue ==============================

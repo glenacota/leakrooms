@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEAK, MAP, NOISE, WATER } from '../../src/config/constants.js';
+import { LEAK, MAP } from '../../src/config/constants.js';
 import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
 

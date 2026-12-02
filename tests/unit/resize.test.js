@@ -14,7 +14,7 @@ const { surfaces } = await import('../../src/render/floor-surfaces.js');
 
 /* canvas.js touches `document` at module load, which loadGame() has stubbed, so
    this dynamic import is safe here. */
-const { viewScale, resize } = await import('../../src/render/canvas.js');
+const { resize } = await import('../../src/render/canvas.js');
 
 /* Counts the screen-sized canvases a burst of resize events builds. The grain
    is the only one sized to the canvas, so this spies on allocation through
@@ -170,7 +170,6 @@ test('resize() uses viewScale: width-limited on 16:9, row-limited on a short scr
 });
 
 test('an unchanged size announces nothing and reallocates nothing', () => {
-  const cvs = A.internals.cvs;
   let announced = 0;
   const count = () => announced++;
   on('resize', count);

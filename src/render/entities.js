@@ -203,8 +203,7 @@ function drawDoorLamp(hw, hh, armed, t) {
 export function doorCrank(e, t) {
   const cycling = G.descend > 0.02 && G.descend < DOOR.HOLD_SECONDS;
   if (!cycling) return;
-  const OW = MAP.TILE_SIZE_PX * 0.4,
-    OH = WALL.FACE_HEIGHT_PX * 0.6;
+  const OW = MAP.TILE_SIZE_PX * 0.4;
   const hw = OW / 2;
   const cx = -hw - 2,
     cy = 0,

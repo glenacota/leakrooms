@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { strict as assert } from 'node:assert';
 import { loadGame } from '../helpers/harness.js';
-import { MAP, MOVEMENT, BATTERY } from '../../src/config/constants.js';
+import { MAP, MOVEMENT } from '../../src/config/constants.js';
 import { PAL } from '../../src/config/palette.js';
 
 const { A, G, calls } = await loadGame();
