@@ -1,7 +1,7 @@
 name: 🐛 Bug report
 description: Something is broken.
-title: "[Bug] "
-labels: ["bug"]
+title: '[Bug] '
+labels: ['bug']
 body:
   - type: textarea
     id: what
@@ -15,7 +15,7 @@ body:
     id: platform
     attributes:
       label: Platform / browser
-      options: ["Desktop Chrome", "Desktop Firefox", "Desktop Safari", "Mobile (touch)", "Not sure"]
+      options: ['Desktop Chrome', 'Desktop Firefox', 'Desktop Safari', 'Mobile (touch)', 'Not sure']
     validations:
       required: true
   - type: textarea
@@ -23,4 +23,4 @@ body:
     attributes:
       label: Anything else?
       description: Optional — floor, preset, screenshots.
-      placeholder: "Floor 3 · Normal"
+      placeholder: 'Floor 3 · Normal'
