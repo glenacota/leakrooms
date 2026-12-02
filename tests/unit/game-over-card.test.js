@@ -40,7 +40,7 @@ test('the last crew member lost shows the termination sheet and hides the tape',
   );
   assert.match(
     readCss(),
-    /\.end-invoice-details \.end-cost\s*\{\s*color:\s*var\(--danger\);\s*text-shadow:0\s0\sblack\s*\}/
+    /\.end-invoice-details \.end-cost\s*\{\s*color\s*:\s*var\(--danger\);\s*text-shadow\s*:\s*0\s+0\s+black\s*;?\s*\}/
   );
   assert.match(
     stats,

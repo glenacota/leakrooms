@@ -24,8 +24,12 @@ function leafRules(css) {
 /* The text of the first @media block whose query contains `needle`, braces balanced. */
 function mediaBlock(css, needle) {
   const s = strip(css);
-  const i = s.search(new RegExp(`@media[^{]*${needle.replace(/[()]/g, '\\$&')}[^{]*\\{`));
-  if (i < 0) return null;
+  const query = needle.replace(/\s+/g, '');
+  const match = [...s.matchAll(/@media\s*([^{]+)\{/g)].find((m) =>
+    m[1].replace(/\s+/g, '').includes(query)
+  );
+  if (!match) return null;
+  const i = match.index;
   let depth = 0;
   for (let j = s.indexOf('{', i); j < s.length; j++) {
     if (s[j] === '{') depth++;
@@ -122,26 +126,33 @@ test('[FIT] the 820 px stacking rule does not apply to a short landscape screen'
   assert.ok(m, 'the stacking rule is gone');
   const q = m[1];
   assert.ok(
-    /max-width:820px\)\s*and\s*\(min-height:521px\)/.test(q),
+    /max-width\s*:\s*820px\)\s*and\s*\(min-height\s*:\s*521px\)/.test(q),
     `not limited to tall screens: ${q}`
   );
-  assert.ok(/orientation:portrait/.test(q), 'a portrait screen no longer stacks');
+  assert.ok(/orientation\s*:\s*portrait/.test(q), 'a portrait screen no longer stacks');
   // and the old unqualified form is not left behind
-  assert.ok(!/@media\s*\(max-width:820px\)\s*\{\s*\.order\s*\{/.test(css));
+  assert.ok(!/@media\s*\(\s*max-width\s*:\s*820px\s*\)\s*\{\s*\.order\s*\{/.test(css));
 });
 
 test('[FIT] touch.css has the 40px targets, the 44px primary buttons and the hidden legend', () => {
   const t = strip(sheet.touch);
   assert.ok(
-    /\[data-input=touch\]\s*\.touch-target[^{]*\{[^}]*min-height\s*:\s*40px/.test(t),
+    /\[data-input\s*=\s*['"]?touch['"]?\]\s*\.touch-target[^{]*\{[^}]*min-height\s*:\s*40px/.test(
+      t
+    ),
     'no touch .touch-target rule'
   );
   assert.ok(
-    /\[data-input=touch\]\s*\.touch-target--primary[^{]*\{[^}]*min-height\s*:\s*44px/.test(t),
+    /\[data-input\s*=\s*['"]?touch['"]?\]\s*\.touch-target--primary[^{]*\{[^}]*min-height\s*:\s*44px/.test(
+      t
+    ),
     'no touch .touch-target--primary rule'
   );
   assert.ok(/min-height\s*:\s*44px/.test(t));
-  assert.ok(/input\[type=range\]\s*\{[^}]*height\s*:\s*14px/.test(t), 'no 14px slider track');
+  assert.ok(
+    /input\[type=['"]?range['"]?\]\s*\{[^}]*height\s*:\s*14px/.test(t),
+    'no 14px slider track'
+  );
   assert.ok(/::-webkit-slider-thumb\s*\{[^}]*width\s*:\s*28px[^}]*height\s*:\s*28px/.test(t));
   assert.ok(/::-moz-range-thumb\s*\{[^}]*width\s*:\s*28px[^}]*height\s*:\s*28px/.test(t));
   const hide = mediaBlock(sheet.touch, '(max-height:520px)');
@@ -166,7 +177,7 @@ test('[FIT] the compact binder pages scroll inside the ticket and pin their tab 
   const b = mediaBlock(sheet.screens, '(max-height:520px)');
   const ui = mediaBlock(sheet.ui, '(max-height:520px)');
   assert.ok(/--pause-chrome\s*:\s*\d+px/.test(b), 'no --pause-chrome');
-  assert.ok(/\[data-binder-page="settings"\][\s\S]*?overflow-y\s*:\s*auto/.test(b));
+  assert.ok(/\[data-binder-page=['"]settings['"]\][\s\S]*?overflow-y\s*:\s*auto/.test(b));
   assert.ok(/\.binder-tabs\s*\{[^}]*position\s*:\s*sticky/.test(b));
   assert.ok(/\.binder-actions\s*\{[^}]*position\s*:\s*sticky/.test(ui));
 });
@@ -225,7 +236,7 @@ function allHoverWrapped(css) {
   let out = '';
   let i = 0;
   while (i < s.length) {
-    const m = s.slice(i).match(/@media\s*\(hover:hover\)[^{]*\{/);
+    const m = s.slice(i).match(/@media\s*\(\s*hover\s*:\s*hover\s*\)[^{]*\{/);
     if (!m) {
       out += s.slice(i);
       break;
@@ -257,7 +268,9 @@ test('[FIT] global tap-highlight and touch-mode user-select rules exist', () => 
     /html\s*\{\s*-webkit-tap-highlight-color\s*:\s*transparent/.test(t),
     'no html -webkit-tap-highlight-color:transparent rule'
   );
-  const blocks = [...t.matchAll(/\[data-input=touch\]\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  const blocks = [...t.matchAll(/\[data-input\s*=\s*['"]?touch['"]?\]\s*\{([^}]*)\}/g)].map(
+    (m) => m[1]
+  );
   assert.ok(
     blocks.some(
       (b) =>

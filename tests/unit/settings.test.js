@@ -1,13 +1,11 @@
 import test from 'node:test';
 import { strict as assert } from 'node:assert';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { softAssert } from '../helpers/soft-assert.js';
 import { readCss, readHtml, readSrc } from '../helpers/src-text.js';
 import { loadGame } from '../helpers/harness.js';
 
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
-const { A, G, els, calls, store, press } = await loadGame();
+const { A, els } = await loadGame();
 const render = A.render;
 
 /* ============ TEST 20: settings ==========================================
@@ -160,7 +158,7 @@ test('[20] settings — persistence, validation, and the difficulty contract', (
         A.resetSettings();
         A.loadSettings();
         A.saveSettings();
-      } catch (e) {
+      } catch {
         threw = true;
       }
       global.localStorage = real;
@@ -346,7 +344,7 @@ test('[27] the removed settings — frame counter, flicker, tape', () => {
     t.assert(/VHS_PASS:\s*0\.7/.test(src), 'the VHS pass lost its constant');
     t.assert(/FLICKER_DEPTH:\s*0\.65/.test(src), 'the flicker lost its constant');
     t.assert(
-      /ctx\.fillStyle=scanPat/.test(src),
+      /ctx\.fillStyle\s*=\s*scanPat/.test(src),
       'the scanline pass is gone — the game no longer looks like a tape'
     );
     render(1000);
@@ -522,7 +520,7 @@ test('[touch settings] every touch row is built, pressed correctly, and marked t
     assertEqual(html.includes('touch-only'), true, `${k} settings section is not touch-only`);
   }
   assertEqual(
-    /\[data-input=kbm\]\s*\.touch-only\s*\{\s*display\s*:\s*none/.test(
+    /\[data-input\s*=\s*['"]?kbm['"]?\]\s*\.touch-only\s*\{\s*display\s*:\s*none/.test(
       fs.readFileSync(new URL('../../css/touch.css', import.meta.url), 'utf8')
     ),
     true

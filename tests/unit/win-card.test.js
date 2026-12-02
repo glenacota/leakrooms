@@ -117,12 +117,12 @@ test('win sheet scrolls with the existing button and has a static reduced-motion
   assert.ok(win.indexOf('id="end-stats"') < win.indexOf('id="btn-again"'));
   assert.equal((win.match(/<button\b/g) || []).length, 1);
   const css = readCss();
-  assert.match(css, /\.order-wrap\s*\{[^}]*overflow-y:auto/s);
-  assert.match(css, /\.order\.end-paper\s*\{\s*display:block/);
+  assert.match(css, /\.order-wrap\s*\{[^}]*overflow-y\s*:\s*auto/s);
+  assert.match(css, /\.order\.end-paper\s*\{\s*display\s*:\s*block/);
   assert.match(win, /class="order-wrap end-wrap"/);
   assert.match(win, /class="order end-paper"/);
   assert.match(
     css,
-    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.end-stamp\s*\{\s*animation:none/s
+    /@media\s*\(prefers-reduced-motion\s*:\s*reduce\)\s*\{\s*\.end-stamp\s*\{\s*animation\s*:\s*none/s
   );
 });

@@ -18,7 +18,7 @@ test('screen and binder vocabulary matches markup and CSS', () => {
   assert.deepEqual(binderModes.sort(), [...A.BINDER_MODES].sort());
   const initialMode = html.match(/id="screen-binder"[^>]*data-binder-mode="([^"]+)"/)?.[1];
   assert.ok(A.BINDER_MODES.includes(initialMode), `unknown initial binder mode: ${initialMode}`);
-  const styledModes = [...css.matchAll(/#screen-binder\[data-binder-mode=(\w+)\]/g)].map(
+  const styledModes = [...css.matchAll(/#screen-binder\[data-binder-mode=['"]?(\w+)['"]?\]/g)].map(
     ([, mode]) => mode
   );
   assert.deepEqual(styledModes.sort(), [...A.BINDER_MODES].sort());

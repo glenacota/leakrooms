@@ -1,14 +1,10 @@
 import test from 'node:test';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { softAssert } from '../helpers/soft-assert.js';
 import { readCss, readHtml } from '../helpers/src-text.js';
 import { loadGame } from '../helpers/harness.js';
 
-const __dirname = fileURLToPath(new URL('../..', import.meta.url));
-const { A, G, els, calls, store, press, askedIds } = await loadGame();
-const keys = A.keys;
+const { A, G, els, calls, askedIds } = await loadGame();
 const buildFloor = A.buildFloor;
 
 test('the field manual illustrates and explains stamina', () => {
@@ -58,7 +54,7 @@ test('the splash chain walks the riser, then the work order, then the run', () =
     'the title ships hidden — the boot frame would be a blank canvas'
   );
   t.assert(
-    /id="screen-binder"[^>]*\ hidden(?:="")?>/.test(html),
+    /id="screen-binder"[^>]*\s+hidden(?:="")?>/.test(html),
     'the binder ships visible over the title'
   );
   t.assert(
@@ -110,19 +106,19 @@ test('the splash chain walks the riser, then the work order, then the run', () =
   /* Legibility, not just presence: the requirement is a floor on rendered size,
      not the existence of the text. */
   t.assert(
-    /\.controls-big span\{[^}]*font-size:\s*var\(--text-body\)/.test(css),
+    /\.controls-big span\s*\{[^}]*font-size\s*:\s*var\(--text-body\)/.test(css),
     'the controls summary body text does not use the shared body token'
   );
   t.assert(
-    /\.controls-big b\{[^}]*font-size:\s*var\(--text-control\)/.test(css),
+    /\.controls-big b\s*\{[^}]*font-size\s*:\s*var\(--text-control\)/.test(css),
     'the control keys do not use the shared control token'
   );
   t.assert(
-    /\.binder-field\s*\{[^}]*?font-size:\s*var\(--text-body\)/.test(css),
+    /\.binder-field\s*\{[^}]*?font-size\s*:\s*var\(--text-body\)/.test(css),
     'the work order body text does not use the shared body token'
   );
   t.assert(
-    /\.binder-page-header h2\{[^}]*font-size:\s*var\(--text-display\)/.test(css),
+    /\.binder-page-header h2\s*\{[^}]*font-size\s*:\s*var\(--text-display\)/.test(css),
     'the work order title does not use the shared display token'
   );
   t.assert(
@@ -332,22 +328,22 @@ test('the splash plan is painted from the seed the run uses', () => {
 
   /* The roll has to loop: -50% of the canvas must be exactly one period of the
      painting, or a seam travels across the title. */
-  const roll = css.match(/@keyframes planroll\{[\s\S]*?translateX\(-50%\)/);
+  const roll = css.match(/@keyframes planroll\s*\{[\s\S]*?translateX\(-50%\)/);
   t.assert(
     roll,
     'the plan does not roll, or does not end at -50% — the period is not the frame width'
   );
   t.assert(
-    /\.splash-plan\s+canvas\{[^}]*animation:planroll/.test(css),
+    /\.splash-plan\s+canvas\s*\{[^}]*animation\s*:\s*planroll/.test(css),
     'the plan layer is not wired to the roll'
   );
   t.assert(
-    /prefers-reduced-motion[\s\S]*\.splash-plan canvas[^{]*\{[^}]*animation:none/.test(css),
+    /prefers-reduced-motion[\s\S]*\.splash-plan canvas[^{]*\{[^}]*animation\s*:\s*none/.test(css),
     'the plan still rolls when the system asks for reduced motion'
   );
 
   /* The plan is faded. At full strength it is a tutorial. */
-  const op = css.match(/\.splash-plan\{[^}]*opacity:([\d.]+)/);
+  const op = css.match(/\.splash-plan\s*\{[^}]*opacity\s*:\s*([\d.]+)/);
   t.assert(
     op && Number(op[1]) > 0 && Number(op[1]) <= 0.15,
     `the plan sits at opacity ${op ? op[1] : 'unset'} — it is supposed to be a hint, not a map`
@@ -420,7 +416,7 @@ test('the pause screen is the binder with the run written on it', () => {
     'the terms group must be shift-only so it is hidden while paused'
   );
   t.assert(
-    /#screen-binder\[data-binder-mode=pause\]\s+\.shift-only\s*\{\s*display:\s*none;/.test(
+    /#screen-binder\[data-binder-mode=['"]?pause['"]?\]\s+\.shift-only\s*\{\s*display\s*:\s*none;/.test(
       readCss()
     ),
     'shift-only groups must be hidden in pause mode'
@@ -615,14 +611,14 @@ test('the pause screen is the binder with the run written on it', () => {
    real, its clock is frozen, ENTER lets go). */
 test('the floor-clear card shows the clock left and the next floor', () => {
   const t = softAssert();
-  const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+  const html = readHtml();
   const css = readCss();
 
   const at = html.indexOf('id="screen-clear"');
   const clearHtml = at >= 0 ? html.slice(at, html.indexOf('id="screen-dead"')) : '';
   t.assert(at >= 0, 'there is no #screen-clear in index.html');
   t.assert(
-    /id="screen-clear"[^>]*\ hidden(?:="")?>/.test(clearHtml),
+    /id="screen-clear"[^>]*\s+hidden(?:="")?>/.test(clearHtml),
     'the clear card ships visible — it would cover the first frame of the run'
   );
   t.assert(
@@ -670,7 +666,10 @@ test('the floor-clear card shows the clock left and the next floor', () => {
 
   /* An unstyled div inherits the body font, and a briefing nobody can read is a
      briefing nobody reads. */
-  t.assert(/\.clear-next\{/.test(css), 'the clear card has no stylesheet rule — it ships unstyled');
+  t.assert(
+    /\.clear-next\s*\{/.test(css),
+    'the clear card has no stylesheet rule — it ships unstyled'
+  );
   console.log(
     `  card: ${A.clearCard.leaks} bursts / ${A.clearCard.lifeforms} lifeforms on floor ` +
       `${A.floorIdx + 1}, ${A.clockText(A.clearCard.clock)} left on the floor behind it, ENTER to descend`

@@ -6,7 +6,7 @@ import { transition } from '../../src/game/run.js';
 import { MOVEMENT, NOISE } from '../../src/config/constants.js';
 import { emit, on } from '../../src/util/events.js';
 import { bindRotate, initTouch } from '../../src/ui/touch.js';
-import { readCss, readHtml } from '../helpers/src-text.js';
+import { readHtml } from '../helpers/src-text.js';
 import fs from 'node:fs';
 
 const { A, G } = await loadGame();
@@ -584,7 +584,7 @@ test('[TOUCH] the glyph is a data-touch button in #touch and its click is not po
   );
   const css = fs.readFileSync(new URL('../../css/touch.css', import.meta.url), 'utf8');
   assert.ok(
-    /\[data-fs=unsupported\] #btn-fullscreen,[\s\S]*\[data-fs=on\] \[data-touch=fullscreen\]\s*\{\s*display:none/.test(
+    /\[data-fs=['"]?unsupported['"]?\]\s*#btn-fullscreen,[\s\S]*\[data-fs=['"]?on['"]?\]\s*\[data-touch=['"]?fullscreen['"]?\]\s*\{\s*display\s*:\s*none/.test(
       css
     )
   );
