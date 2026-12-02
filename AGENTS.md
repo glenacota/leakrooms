@@ -2,7 +2,7 @@
 
 ## What this is
 
-LEAKROOMS is a 2D top-down stealth and puzzle game. A plumber repairs burst pipes across five Backrooms floors while avoiding lifeforms that hunt by sound at range — and by sight up close. It is vanilla JavaScript (ES modules), Canvas 2D and Web Audio. There are no dependencies, no build step and no external assets.
+LEAKROOMS is a 2D top-down stealth and puzzle game. A plumber repairs burst pipes across five Backrooms floors while avoiding lifeforms that hunt by sound at range — and by sight up close. It is vanilla JavaScript (ES modules), Canvas 2D and Web Audio. It has no runtime dependencies, build step or external assets. ESLint and Prettier are development-only tools.
 
 ## Read order
 
@@ -15,6 +15,8 @@ LEAKROOMS is a 2D top-down stealth and puzzle game. A plumber repairs burst pipe
 - `npm run test:quick`: unit tests only. Use this while iterating.
 - `npm test`: the full suite. Run it before every commit. It excludes the run tests.
 - `npm run test:runs`: the run tests in `tests/runs/`. Slow, and they only report: they never fail the build. Run when the change touches search, stealth, water, the radar or lifeforms.
+- `npm run lint`: lint changed `.js` and `.mjs` files.
+- `npm run format:check`: check formatting of changed `.js` and `.mjs` files.
 - `npm run serve`: local static server. The game uses ES modules and will not run from `file://`.
 
 Never run the golden-trace update (`UPDATE_GOLDEN=1`) unless the user explicitly asks.
@@ -22,9 +24,10 @@ Never run the golden-trace update (`UPDATE_GOLDEN=1`) unless the user explicitly
 ## Definition of done
 
 - `npm test` passes. New logic has new tests.
+- `npm run lint` and `npm run format:check` pass for changed JavaScript files.
 - Layer rules hold (`tests/unit/layers.test.js`, `tests/unit/module-load.test.js`).
 - No unused imports (`tests/unit/unused-imports.test.js`).
-- No new dependency, asset or build step.
+- No new runtime dependency, asset or build step. Lint and format tools are development-only.
 - Frozen contracts are untouched (see below), unless the user asked for the change.
 - No git commit or git push, but suggest a one-liner commit message.
 - If the change is visible on screen, say so in the summary, so the user can play it or run `/qa`.
@@ -134,7 +137,7 @@ Pick the smallest suite that covers your change. Three kinds of test exist: unit
 - Import `render/`, `ui/`, `game/` or `audio/` from `sim/`, `util/` or `config/`.
 - Change `NOISE`, `LOUD` or any other frozen contract without asking.
 - Regenerate the golden trace, or run `UPDATE_GOLDEN=1`.
-- Add a dependency, an asset or a build step.
+- Add a runtime dependency, asset or build step. Lint and format tools are development-only.
 - Call `Math.random` in simulation or level generation.
 - Carry per-floor state across a floor rebuild.
 - Assume `AudioContext` exists. Guard it and unlock it on a user gesture.

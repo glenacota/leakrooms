@@ -2,11 +2,21 @@
   "name": "leakrooms",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test --test-reporter=dot",
     "test:quick": "node --test --test-reporter=dot tests/unit/*",
     "test:runs": "node --test --test-reporter=spec tests/runs/*.run.js",
+    "lint": "node tools/check-changed.mjs lint",
+    "format:check": "node tools/check-changed.mjs format",
     "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1"
   }
 }
