@@ -191,7 +191,7 @@ export function drawTutorialLeak(g, x, y, size, deep) {
 /* The puddles, in WORLD space and drawn before the actors, so the plumber walks
    over the water and not under it. The lighting pass that follows dims them like
    any other floor detail. */
-export function puddles(rc) {
+export function puddles() {
   const deepOf = (WATER_TINTS[SETTINGS.waterHue] || WATER_TINTS.slate).deep;
   for (const L of G.leaks) {
     if (L.fixed || !G.wetArr || G.maskArr[L.y * MAP.WIDTH_TILES + L.x] <= 0.02) continue;

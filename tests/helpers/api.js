@@ -239,7 +239,6 @@ export const __api = {
   buildFloor,
   genLevel,
   render,
-  emitNoise,
   drawPlumber,
   frame,
   updateReal: (dt) => {
@@ -254,30 +253,10 @@ export const __api = {
     if (G) G.clock = 1e6;
     return update(G, dt);
   },
-  scopeRoomLight,
-  traceViewCone,
   packMask,
-  snapMask,
-  combineMask,
-  smoothMask,
   setHeadless,
-  tickBattery,
-  tickMovement,
-  tickLifeforms,
-  updateLifeform,
-  randomFloorNear,
-  tickClock,
-  tickDoor,
-  tickRadarReveal,
-  tickFlood,
-  wetAt,
-  sealLeak,
-  leakReach,
-  leakAt,
-  initFlood,
   packWet,
   hearRadius,
-  sustainedNoise,
   Audio_,
   get SETTINGS() {
     return SETTINGS;
@@ -340,7 +319,6 @@ export const __api = {
   get keys() {
     return keys;
   },
-  drawLifeform,
   get cvs() {
     return cvs;
   },
@@ -355,9 +333,6 @@ export const __api = {
     return MAX_PARTICLES;
   },
   getParticleCount,
-  /* The whole noise table, so a test can assert on the contract as a whole
-     instead of naming four constants and hoping the rest are covered. */
-  NOISE,
   updateHUD,
   HUD,
   LEVELS,
@@ -377,7 +352,6 @@ export const __api = {
     setRunSeed(v);
   },
   mulberry32,
-  seedSplash,
   togglePause,
   clockText,
   get binderMode() {
@@ -463,7 +437,6 @@ export const __api = {
   smoothMask: (dt) => smoothMask(G, dt),
   snapMask: () => snapMask(G, G.plumber, G.radar),
   fixtureVis: (f) => fixtureVis(f, G),
-  onScreen: (wx, wy) => onScreen(wx, wy, G.plumber),
   castFan: (out, ox, oy, facing, halfAngle, range, rays, gain, fall) =>
     castFan(out, ox, oy, facing, halfAngle, range, rays, gain, fall, G.grid),
 

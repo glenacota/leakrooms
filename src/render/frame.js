@@ -105,7 +105,7 @@ export function buildFrame(t) {
   const w2sy = (wy) => SCALE * (wy * MAP.TILE_SIZE_PX + ty);
 
   // The visible tile range (with a margin), so the passes only draw what is on screen
-  const { x0, y0, x1, y1, vw, vh } = visibleTileRange(cam, T, halfW, halfH);
+  const { x0, y0, x1, y1, vw, vh } = visibleTileRange(cam, T);
 
   return { t, dt, tx, ty, dx, dy, x0, y0, x1, y1, vw, vh, T, w2sx, w2sy, p };
 }
@@ -138,7 +138,7 @@ function computeCatchKick(t, shakeScale, p) {
 
 /* The tile range visible through the camera, expanded by a one-tile margin so
    edge tiles are never half-cut. Returns the clamped range and its size. */
-function visibleTileRange(cam, T, halfW, halfH) {
+function visibleTileRange(cam, T) {
   const tlx = Math.floor(cam.x - cvs.width / (2 * T)) - 1;
   const tly = Math.floor(cam.y - cvs.height / (2 * T)) - 1;
   const tw = Math.ceil(cvs.width / T) + 3;

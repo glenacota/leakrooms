@@ -60,7 +60,7 @@ function drawWorld(rc) {
 
   ground(rc);
   markers(rc);
-  puddles(rc);
+  puddles();
   actors(rc);
   particles(rc);
   ctx.restore();

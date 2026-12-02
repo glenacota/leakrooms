@@ -39,7 +39,6 @@ test('alert receives sound source and context objects', () => {
    the wrench, stand the player at the leak's standing spot, step frames. */
 test('a rising lifeform ignores further sound until it is up (real wrench path)', () => {
   const t = softAssert();
-  const W = 76;
   const seedsToTry = [4242, 60606, 88, 9001, 31337, 2718, 12345, 1, 7, 99, 42, 1337];
 
   let chosen = null;

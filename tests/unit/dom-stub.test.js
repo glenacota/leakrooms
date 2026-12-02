@@ -12,7 +12,6 @@ import test from 'node:test';
 import { strict as assert } from 'node:assert';
 import { loadGame } from '../helpers/harness.js';
 import {
-  IDS,
   getElementById,
   querySelector,
   querySelectorAll,

@@ -301,8 +301,7 @@ test('[28] the cast — the Plumber walks, the Lifeform does not grow', () => {
             continue;
           }
           if (k !== 'ellipse' && k !== 'arc' && k !== 'rect' && k !== 'fillRect') continue;
-          const cy = ty + b,
-            cx = tx + a;
+          const cy = ty + b;
           const r = Math.abs(call[4] || call[3] || 0);
           top = Math.min(top, cy - r);
           bot = Math.max(bot, cy + r);
