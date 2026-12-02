@@ -1,18 +1,20 @@
 # LEAKROOMS
+
 [![Built with Claude](https://vibecoded.fyi/badges/flat/llms/claude.svg)](https://vibecoded.fyi/)
-[![Coded with GitHub Copilot](https://vibecoded.fyi/badges/flat/agents/github-copilot.svg)](https://vibecoded.fyi/) 
+[![Coded with GitHub Copilot](https://vibecoded.fyi/badges/flat/agents/github-copilot.svg)](https://vibecoded.fyi/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Welcome to [the Backrooms](https://en.wikipedia.org/wiki/The_Backrooms) - now with water damage 🟨🌊🟨. 
+Welcome to [the Backrooms](https://en.wikipedia.org/wiki/The_Backrooms) - now with water damage 🟨🌊🟨.
 
 In this 2D web-based puzzle game, you play as an overworked plumber contracted by the Async Research Institute to fix leaks within the Complex. Easier said than done when the rooms stretch on forever — and something is hunting you in the dark.
 
-> 🚨 ***DISCLAIMER**: Pure vibe coding. I wanted to play this, not showcase a well-designed web game.*
+> 🚨 _**DISCLAIMER**: Pure vibe coding. I wanted to play this, not showcase a well-designed web game._
 
 ## 🕹️ Gameplay Overview
-* **Setting:** Endless monochromatic yellow wallpaper, buzzing fluorescent lights, and damp carpet.
-* **Objective:** Navigate the rooms, seal the leaks, and escape back before your sanity runs out. Or something catches you.
-* **Tech Stack:** Vanilla JavaScript, HTML5, and CSS3.
+
+- **Setting:** Endless monochromatic yellow wallpaper, buzzing fluorescent lights, and damp carpet.
+- **Objective:** Navigate the rooms, seal the leaks, and escape back before your sanity runs out. Or something catches you.
+- **Tech Stack:** Vanilla JavaScript, HTML5, and CSS3.
 
 ## 📐 Game design
 
@@ -37,16 +39,15 @@ re-enabling them lets unseen tutorials appear.
 
 The INVOICE on the end card is also the score of a shift. Each terms level (RELAXED, NORMAL, HARD) is scored on its own, so no weighting is needed. The rates are in `src/config/scoring.js`, the formula is `scoreRun()` in `src/game/score.js`, and the reasoning is in `docs/adr/0008-the-invoice-is-the-score.md`.
 
-| Line | Credits | When |
-|---|---|---|
-| Leaks sealed | +100 each | always |
-| Floors secured | +50 each | completed shift only |
-| Early-completion premium | up to +300, falling to 0 as the shift time approaches the air for all five floors | completed shift only |
-| Casualties | −150 per crew member lost | always |
-| Continuity clause breach | −300 | shift ended without clearing floor 5 |
+| Line                     | Credits                                                                           | When                                 |
+| ------------------------ | --------------------------------------------------------------------------------- | ------------------------------------ |
+| Leaks sealed             | +100 each                                                                         | always                               |
+| Floors secured           | +50 each                                                                          | completed shift only                 |
+| Early-completion premium | up to +300, falling to 0 as the shift time approaches the air for all five floors | completed shift only                 |
+| Casualties               | −150 per crew member lost                                                         | always                               |
+| Continuity clause breach | −300                                                                              | shift ended without clearing floor 5 |
 
 The total can be negative. On the same terms a failed shift always scores below a completed one.
-
 
 ## 🎓 First shift
 
@@ -54,33 +55,33 @@ The first PLAY offers a training shift: a floor with no crew at risk and no scor
 
 ## 🕹️ Controls
 
-| Key | Action |
-|---|---|
-| `WASD` / `Arrows` | Move |
-| `Shift` | Sprint — fast, and very loud (hold or toggle, per settings) |
-| `R` | Radar — lights the entire floor, burns battery fast |
-| *(nothing)* | **The repair has no button. Stand at the leak and do not press anything.** |
-| `Enter` | Start / Confirm / Resume |
-| `F` | Toggle fullscreen |
-| `Esc` | Pause (display controls, depth, battery, and flood status) |
+| Key               | Action                                                                     |
+| ----------------- | -------------------------------------------------------------------------- |
+| `WASD` / `Arrows` | Move                                                                       |
+| `Shift`           | Sprint — fast, and very loud (hold or toggle, per settings)                |
+| `R`               | Radar — lights the entire floor, burns battery fast                        |
+| _(nothing)_       | **The repair has no button. Stand at the leak and do not press anything.** |
+| `Enter`           | Start / Confirm / Resume                                                   |
+| `F`               | Toggle fullscreen                                                          |
+| `Esc`             | Pause (display controls, depth, battery, and flood status)                 |
 
 ## 🧪 Tests
 
 There are three kinds of test. Each answers a different question:
 
-| Kind | Where | Question it answers | Run | Gates the build |
-|---|---|---|---|---|
-| Unit | `tests/unit/` | Does each module do its own job? | `npm run test:quick` | Yes |
-| Integration | `tests/integration/` | Does the whole game hold together? | part of `npm test` | Yes |
-| Run | `tests/runs/` | Can a player who only sees and hears win the game? | `npm run test:runs` | No, it only reports |
+| Kind        | Where                | Question it answers                                | Run                  | Gates the build     |
+| ----------- | -------------------- | -------------------------------------------------- | -------------------- | ------------------- |
+| Unit        | `tests/unit/`        | Does each module do its own job?                   | `npm run test:quick` | Yes                 |
+| Integration | `tests/integration/` | Does the whole game hold together?                 | part of `npm test`   | Yes                 |
+| Run         | `tests/runs/`        | Can a player who only sees and hears win the game? | `npm run test:runs`  | No, it only reports |
 
-* **Unit** tests check one module at a time: pure logic, wiring and the layer rules.
-* **Integration** tests run the whole game. They include the render golden trace (below) and the layout runs. A layout run walks every floor with an omniscient bot that reads the leak list and the door, with no lifeforms. It proves each floor fits the real clock on every difficulty. It does not prove a player can find the way.
-* **Run** tests exercise a player-like bot with the real run, clock and retry rules. It explores visible water and uses intermittent radar. Its avoidance is a simple one-tile sprint away from the nearest known lifeform, and it knows exact nearby lifeform positions even through walls. It also routes through the complete grid, so it does not model human perception or decisions exactly. The intended bar is that every RELAXED run clears; NORMAL and HARD are informational. All scenarios remain TODO and do not gate the build while the bot is under investigation.
-Run the full suite with `npm test` (about five minutes on two cores). It excludes the run tests.
-
+- **Unit** tests check one module at a time: pure logic, wiring and the layer rules.
+- **Integration** tests run the whole game. They include the render golden trace (below) and the layout runs. A layout run walks every floor with an omniscient bot that reads the leak list and the door, with no lifeforms. It proves each floor fits the real clock on every difficulty. It does not prove a player can find the way.
+- **Run** tests exercise a player-like bot with the real run, clock and retry rules. It explores visible water and uses intermittent radar. Its avoidance is a simple one-tile sprint away from the nearest known lifeform, and it knows exact nearby lifeform positions even through walls. It also routes through the complete grid, so it does not model human perception or decisions exactly. The intended bar is that every RELAXED run clears; NORMAL and HARD are informational. All scenarios remain TODO and do not gate the build while the bot is under investigation.
+  Run the full suite with `npm test` (about five minutes on two cores). It excludes the run tests.
 
 ### Run playtests
+
 Run `PLAYER_BOT_NO_LIFEFORMS=1 npm run test:runs` for a matched navigation control on the same seeds. Set `PLAYER_BOT_RADAR=off`, `PLAYER_BOT_AVOIDANCE=none`, or `PLAYER_BOT_WATER=off` to compare those behaviors individually. `PLAYER_BOT_EXPLORATION=scan-sprint` tries sprinting briefly after a radar scan with no nearby visible lifeforms; the default is to walk. `PLAYER_BOT_RETURN=remembered` routes to the door over seen floor tiles, falling back to the remembered spawn and then search if necessary. Search and routes to leaks and water still use the full grid. The default return policy also uses the full grid. Set `PLAYER_BOT_TRACE=1` to print five-second samples, including the goal, position, clock, radar, battery, stamina and nearest lifeform, and the 15 seconds before each death. The result includes time and distance in tiles while pursuing the door or spawn, stationary time excluding the door hold, and replans. Search and avoidance are excluded from these return statistics. A timeout is a harness limit, not a clock-out. The `dead` event supplies each recorded death's actual cause.
 
 ### Render-trace golden file
@@ -111,4 +112,5 @@ and hunt speed. Remove the parameter and reload to restore normal floors; the
 parameter is not saved in settings.
 
 ## 🤗 OSS!
+
 Forged under the MIT License.

@@ -22,12 +22,13 @@ Code: `lifeforms`, `lf`.
 Avoid: "agent" (collides with AI agents), "monster", "enemy".
 
 **Lifeform states**
+
 - DORMANT: lies still on the carpet. Wakes only to a loud sound.
 - RISING: getting up, about 1.4 s. Ignores further sound.
 - WALK: wanders the floor. A quiet sound turns it to SEARCH. A loud sound turns it to HUNT.
 - SEARCH: walks to where it heard something. Gives up after a timer.
 - HUNT: chases the plumber or the source of a loud sound. Holds and turns for two seconds on arrival, then gives up after about eight seconds.
-Code: `state` field, values as above.
+  Code: `state` field, values as above.
 
 ## Movement and stamina
 
@@ -268,6 +269,6 @@ Code: `ui/training-pause.js`, `#screen-training-pause`.
 
 These terms are used inconsistently today. Pick one per row, then update the code, the tests and the copy in one change.
 
-| Question | Options | Recommendation |
-| --- | --- | --- |
+| Question        | Options                                          | Recommendation               |
+| --------------- | ------------------------------------------------ | ---------------------------- |
 | Floor or level? | Resolved: "floor". The binder shows "FLOOR 1/5". | Done in the binder redesign. |

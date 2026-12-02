@@ -1,6 +1,6 @@
 ---
 name: leakrooms-audit
-description: "Audit LEAKROOMS (scoped or whole project) and produce an evidence-backed findings report plus a prioritized remediation plan, without changing code. Covers architecture, simulation, rendering and performance, input and accessibility, and game design. Use only when explicitly asked for an audit, review, or health check of the game."
+description: 'Audit LEAKROOMS (scoped or whole project) and produce an evidence-backed findings report plus a prioritized remediation plan, without changing code. Covers architecture, simulation, rendering and performance, input and accessibility, and game design. Use only when explicitly asked for an audit, review, or health check of the game.'
 disable-model-invocation: true
 ---
 
@@ -129,6 +129,7 @@ Open with the audited scope, evidence gathered, checks run and their results,
 and material coverage limits. If no consequential finding is supported, say so.
 
 Priorities:
+
 - **P0:** urgent, consequential breakage needing immediate action.
 - **P1:** significant, evidenced risk or defect to address soon.
 - **P2:** lower-urgency improvement or validated polish opportunity.
