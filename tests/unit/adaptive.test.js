@@ -15,10 +15,11 @@ const { A } = await loadGame();
 /* Drive N frames, `ms` apart, and count drops and raises. The first 120
    frames are spent estimating the refresh interval, so no decision is made
    during them. */
-function drive(ms, n){
+function drive(ms, n) {
   let now = performance.now();
-  let drops = 0, raises = 0;
-  for (let i = 0; i < n; i++){
+  let drops = 0,
+    raises = 0;
+  for (let i = 0; i < n; i++) {
     now += ms;
     const r = adaptResolution(now);
     if (r === 'drop') drops++;
@@ -69,7 +70,7 @@ test('[ADAPTIVE] irregular 25 to 40 ms deltas (a slow device) do drop', () => {
   const deltas = [25, 40, 30, 35, 28, 42, 33, 26, 38, 31];
   let now = performance.now();
   let drops = 0;
-  for (let i = 0; i < 400; i++){
+  for (let i = 0; i < 400; i++) {
     now += deltas[i % deltas.length];
     if (adaptResolution(now) === 'drop') drops++;
   }
@@ -93,7 +94,7 @@ test('[ADAPTIVE] before the estimate exists, no resolution decision is made', ()
   /* The first 120 frames during play are the estimation window: no refresh
      estimate yet, and no drop/raise decision. */
   let now = performance.now();
-  for (let i = 0; i < 119; i++){
+  for (let i = 0; i < 119; i++) {
     now += 16.7;
     adaptResolution(now);
   }

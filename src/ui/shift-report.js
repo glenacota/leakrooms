@@ -3,15 +3,17 @@ import { scoreRun } from '../game/score.js';
 import { recordLeaderboardResult } from '../settings/leaderboard-store.js';
 
 /** Scores, records, and prepares one terminal shift report for presentation. */
-export function buildShiftReport(report, won, timestamp = new Date().toISOString()){
+export function buildShiftReport(report, won, timestamp = new Date().toISOString()) {
   const score = scoreRun(report, won);
-  const lines = [{
-    description: 'Leaks sealed',
-    qty: report.sealed,
-    rate: SCORE.LEAK_PAY,
-    amount: score.leaks,
-  }];
-  if (won){
+  const lines = [
+    {
+      description: 'Leaks sealed',
+      qty: report.sealed,
+      rate: SCORE.LEAK_PAY,
+      amount: score.leaks,
+    },
+  ];
+  if (won) {
     lines.push({
       description: 'Floors secured',
       qty: report.floors,
@@ -32,13 +34,14 @@ export function buildShiftReport(report, won, timestamp = new Date().toISOString
     amount: -score.casualties,
     isCost: true,
   });
-  if (!won) lines.push({
-    description: 'Incomplete Deliverable Fee',
-    qty: 1,
-    rate: SCORE.BREACH_FEE,
-    amount: -score.breach,
-    isCost: true,
-  });
+  if (!won)
+    lines.push({
+      description: 'Incomplete Deliverable Fee',
+      qty: 1,
+      rate: SCORE.BREACH_FEE,
+      amount: -score.breach,
+      isCost: true,
+    });
 
   const saved = recordLeaderboardResult({
     terms: report.terms,

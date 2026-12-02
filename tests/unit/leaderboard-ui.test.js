@@ -5,9 +5,9 @@ import { loadGame } from '../helpers/harness.js';
 
 await loadGame();
 
-const el = id => document.getElementById(id);
+const el = (id) => document.getElementById(id);
 
-function fakeTimers(t){
+function fakeTimers(t) {
   const originalSetTimeout = global.setTimeout;
   const originalClearTimeout = global.clearTimeout;
   const timers = new Map();
@@ -17,7 +17,7 @@ function fakeTimers(t){
     timers.set(id, { fn, delay });
     return id;
   };
-  global.clearTimeout = id => timers.delete(id);
+  global.clearTimeout = (id) => timers.delete(id);
   t.after(() => {
     global.setTimeout = originalSetTimeout;
     global.clearTimeout = originalClearTimeout;
@@ -25,18 +25,26 @@ function fakeTimers(t){
   return timers;
 }
 
-function openBoard(){
+function openBoard() {
   el('menu-leaderboard').click();
   return el('btn-clear-leaderboard');
 }
 
-test('leaderboard clear requires a second click before timeout', t => {
+test('leaderboard clear requires a second click before timeout', (t) => {
   const timers = fakeTimers(t);
   global.__store.clear();
-  global.__store.set(LEADERBOARD_KEY, JSON.stringify([{
-    terms:'NORMAL', total:100, status:'COMPLETED', elapsedSeconds:12,
-    timestamp:'2026-01-01T00:00:00.000Z',
-  }]));
+  global.__store.set(
+    LEADERBOARD_KEY,
+    JSON.stringify([
+      {
+        terms: 'NORMAL',
+        total: 100,
+        status: 'COMPLETED',
+        elapsedSeconds: 12,
+        timestamp: '2026-01-01T00:00:00.000Z',
+      },
+    ])
+  );
   const button = openBoard();
 
   button.click();
@@ -51,13 +59,21 @@ test('leaderboard clear requires a second click before timeout', t => {
   el('btn-leaderboard-back').click();
 });
 
-test('leaderboard clear disarms on timeout, term change, and leaving the board', t => {
+test('leaderboard clear disarms on timeout, term change, and leaving the board', (t) => {
   const timers = fakeTimers(t);
   global.__store.clear();
-  global.__store.set(LEADERBOARD_KEY, JSON.stringify([{
-    terms:'NORMAL', total:100, status:'COMPLETED', elapsedSeconds:12,
-    timestamp:'2026-01-01T00:00:00.000Z',
-  }]));
+  global.__store.set(
+    LEADERBOARD_KEY,
+    JSON.stringify([
+      {
+        terms: 'NORMAL',
+        total: 100,
+        status: 'COMPLETED',
+        elapsedSeconds: 12,
+        timestamp: '2026-01-01T00:00:00.000Z',
+      },
+    ])
+  );
   const button = openBoard();
 
   button.click();

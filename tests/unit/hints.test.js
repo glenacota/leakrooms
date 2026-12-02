@@ -13,7 +13,7 @@ import { emit, on } from '../../src/util/events.js';
 const { A, G, els, store, press } = await loadGame();
 const historyKey = 'leakrooms.tutorials.v1';
 
-function quietFloor(){
+function quietFloor() {
   G.wetArr.fill(0);
   G.maskArr.fill(0);
   G.lightArr.fill(0);
@@ -63,8 +63,10 @@ test('tutorials allow input, queue and persist only after dismissal', () => {
 test('hidden lifeforms do not reveal themselves through a tutorial', () => {
   startRun();
   quietFloor();
-  const x = Math.floor(cam.x), y = Math.floor(cam.y), i = y*MAP.WIDTH_TILES+x;
-  G.lifeforms = [{ x:x+0.5, y:y+0.5, state:'DORMANT', rise:0 }];
+  const x = Math.floor(cam.x),
+    y = Math.floor(cam.y),
+    i = y * MAP.WIDTH_TILES + x;
+  G.lifeforms = [{ x: x + 0.5, y: y + 0.5, state: 'DORMANT', rise: 0 }];
   G.maskArr[i] = 1;
   tickGuidance();
   assert.equal(STATE, 'play', 'darkness hides the lifeform');
@@ -84,10 +86,12 @@ test('hidden lifeforms do not reveal themselves through a tutorial', () => {
 test('timed water and an open leak queue in order', () => {
   startRun();
   quietFloor();
-  const x = Math.floor(cam.x), y = Math.floor(cam.y), i = y*MAP.WIDTH_TILES+x;
+  const x = Math.floor(cam.x),
+    y = Math.floor(cam.y),
+    i = y * MAP.WIDTH_TILES + x;
   G.maskArr[i] = G.lightArr[i] = 1;
   G.wetArr[i] = 1;
-  G.leaks = [{ x, y, fixed:false }];
+  G.leaks = [{ x, y, fixed: false }];
   G.time = 20;
   tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
@@ -103,14 +107,20 @@ test('disabled dialogs emit fallback guidance without completing tutorials', () 
   setOption('tutorials', false);
   flashReset();
   const cues = [];
-  const unsubscribe = on('flash', cue => cues.push(cue.text));
+  const unsubscribe = on('flash', (cue) => cues.push(cue.text));
   try {
     emit('run:start');
     emit('sprint', 0);
     tickGuidance();
     assert.ok(cues.includes('RUNNING IS LOUD AND DRAINS STAMINA. STOP RUNNING TO RECOVER'));
     assert.equal(STATE, 'play');
-    assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint', 'radar', 'lifeform', 'water', 'repair']);
+    assert.deepEqual(JSON.parse(store.get(historyKey)), [
+      'sprint',
+      'radar',
+      'lifeform',
+      'water',
+      'repair',
+    ]);
     emit('sprint', 0);
     tickGuidance();
     assert.equal(cues.length, 1, 'fallback does not repeat within the run');
@@ -129,14 +139,14 @@ test('the sprint event is emitted only while stamina is consumed', () => {
   try {
     clearInput();
     keys.shift = true;
-    A.update(1/60);
+    A.update(1 / 60);
     assert.equal(count, 0);
     keys.d = true;
     G.plumber.stamina = 0;
-    A.update(1/60);
+    A.update(1 / 60);
     assert.equal(count, 0);
     G.plumber.stamina = MOVEMENT.SPRINT_STAMINA_SECONDS;
-    A.update(1/60);
+    A.update(1 / 60);
     assert.equal(count, 1);
   } finally {
     unsubscribe();

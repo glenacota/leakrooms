@@ -15,7 +15,7 @@ import { bindLeaderboard } from './leaderboard.js';
 
 export { applySettings } from './settings-panel.js';
 
-export function bindDom(){
+export function bindDom() {
   bindSettings();
   bindScreen();
   bindLeaderboard();
@@ -28,13 +28,16 @@ export function bindDom(){
   bindStateAudio();
 }
 
-function bindSfx(){
+function bindSfx() {
   on(EVENT.sfx, (soundName, ...soundArgs) => play.call(Audio_, soundName, ...soundArgs));
 }
 
-function bindStateAudio(){
+function bindStateAudio() {
   on(EVENT.state, () => {
-    if (STATE !== 'play'){ Audio_.silenceBeds(); Audio_.silence(); }
+    if (STATE !== 'play') {
+      Audio_.silenceBeds();
+      Audio_.silence();
+    }
     if (STATE === 'pause') Audio_.suspend();
     else if (STATE === 'play') Audio_.resume();
   });

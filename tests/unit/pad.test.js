@@ -7,8 +7,12 @@ test('[INPUT] pad starts zeroed', () => {
 });
 
 test('[INPUT] clearInput empties keys and zeroes the pad', () => {
-  keys.w = true; keys.shift = true; keys.a = false;
-  pad.x = 0.5; pad.y = -1; pad.sprint = true;
+  keys.w = true;
+  keys.shift = true;
+  keys.a = false;
+  pad.x = 0.5;
+  pad.y = -1;
+  pad.sprint = true;
   clearInput();
   assert.deepEqual(Object.keys(keys), [], 'keys still hold entries');
   assert.deepEqual({ ...pad }, { x: 0, y: 0, sprint: false });

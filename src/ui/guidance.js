@@ -6,8 +6,18 @@ import { saveTrainingRecord } from '../settings/training-store.js';
 import { G } from '../sim/state.js';
 import { emit, on, EVENT } from '../util/events.js';
 import { flashBusy } from './hud.js';
-import { coachAct, hideTrainingCards, showTrainingCaught, showTrainingStep } from './training-coach.js';
-import { bindTutorialCard, showTutorialCard, showTutorialOverlay, syncTutorialCountdown } from './tutorial-card.js';
+import {
+  coachAct,
+  hideTrainingCards,
+  showTrainingCaught,
+  showTrainingStep,
+} from './training-coach.js';
+import {
+  bindTutorialCard,
+  showTutorialCard,
+  showTutorialOverlay,
+  syncTutorialCountdown,
+} from './tutorial-card.js';
 import { openTrainingComplete } from './training-pause.js';
 import { cvs, SCALE } from '../render/canvas.js';
 import { cam } from '../render/render.js';
@@ -60,13 +70,13 @@ const TUTORIALS = {
   airsupply: {
     title: 'Limited air supply',
     text: 'One minute of air supply is already gone. The countdown timer shows how much is left.',
-    flash: 'USED ONE MINUTE OF AIR SUPPLY. MONITOR THE TIMER'
+    flash: 'USED ONE MINUTE OF AIR SUPPLY. MONITOR THE TIMER',
   },
   doorCompass: {
     title: 'All leaks sealed. Find the door',
     text: 'The door is open now. Stand still to remember which way you came.',
-    flash: 'STOP TO REMEMBER THE WAY BACK TO THE EXIT'
-  }
+    flash: 'STOP TO REMEMBER THE WAY BACK TO THE EXIT',
+  },
 };
 
 let completedTutorials = new Set();
@@ -87,87 +97,107 @@ let doorPresenceStartedAtMs = null;
 let lastLockedDoorCueAtMs = -Infinity;
 
 /** Returns the tutorial replay state shown by settings. */
-export function tutorialReplayState(){
+export function tutorialReplayState() {
   return { pending: replayPending, acknowledged: replayAcknowledged };
 }
 
 /** Clears the settings panel's replay acknowledgment. */
-export function resetTutorialReplayStatus(){
+export function resetTutorialReplayStatus() {
   replayAcknowledged = false;
 }
 
-function loadCompletedTutorials(){
+function loadCompletedTutorials() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return new Set();
     const value = JSON.parse(raw);
     if (!Array.isArray(value)) throw new Error('Invalid tutorial history');
-    return new Set(value.filter(id => Object.hasOwn(TUTORIALS, id)));
-  } catch (error){
+    return new Set(value.filter((id) => Object.hasOwn(TUTORIALS, id)));
+  } catch (error) {
     console.warn('Could not load tutorial history:', error);
     return new Set();
   }
 }
 
-function saveCompletedTutorials(){
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedTutorials])); }
-  catch (error){ console.warn('Could not save tutorial history:', error); }
+function saveCompletedTutorials() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedTutorials]));
+  } catch (error) {
+    console.warn('Could not save tutorial history:', error);
+  }
 }
 
-function onScreen(x, y){
+function onScreen(x, y) {
   if (!SCALE || !cvs.width || !cvs.height) return false;
-  const screenX = (x - cam.x)*MAP.TILE_SIZE_PX*SCALE + cvs.width/2 + cam.jx*SCALE;
-  const screenY = (y - cam.y)*MAP.TILE_SIZE_PX*SCALE + cvs.height/2 + cam.jy*SCALE;
+  const screenX = (x - cam.x) * MAP.TILE_SIZE_PX * SCALE + cvs.width / 2 + cam.jx * SCALE;
+  const screenY = (y - cam.y) * MAP.TILE_SIZE_PX * SCALE + cvs.height / 2 + cam.jy * SCALE;
   return screenX >= 0 && screenX < cvs.width && screenY >= 0 && screenY < cvs.height;
 }
 
-function tileVisible(x, y, isPipe = false){
-  const tx = Math.floor(x), ty = Math.floor(y);
-  if (tx < 0 || tx >= MAP.WIDTH_TILES || ty < 0 || ty >= MAP.HEIGHT_TILES || !onScreen(x, y)) return false;
-  const i = ty*MAP.WIDTH_TILES + tx;
+function tileVisible(x, y, isPipe = false) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
+  if (tx < 0 || tx >= MAP.WIDTH_TILES || ty < 0 || ty >= MAP.HEIGHT_TILES || !onScreen(x, y))
+    return false;
+  const i = ty * MAP.WIDTH_TILES + tx;
   return isPipe
     ? G.maskArr[i] > PIPE_VISIBILITY_THRESHOLD
     : G.maskArr[i] * G.lightArr[i] > LIT_TILE_VISIBILITY_THRESHOLD;
 }
 
-function isTutorialNeeded(tutorialId){
-  if (SETTINGS.tutorials){
-    return !completedTutorials.has(tutorialId)
-      && currentTutorial !== tutorialId
-      && !tutorialQueue.includes(tutorialId);
+function isTutorialNeeded(tutorialId) {
+  if (SETTINGS.tutorials) {
+    return (
+      !completedTutorials.has(tutorialId) &&
+      currentTutorial !== tutorialId &&
+      !tutorialQueue.includes(tutorialId)
+    );
   }
-  return !fallbackGuidesShown.has(tutorialId)
-    && !fallbackGuideQueue.includes(tutorialId);
+  return !fallbackGuidesShown.has(tutorialId) && !fallbackGuideQueue.includes(tutorialId);
 }
 
-function candidates(){
+function candidates() {
   const result = [];
   const sealedJustNow = openLeakCountBeforeStep > 0 && G.openLeaks === 0;
   openLeakCountBeforeStep = G.openLeaks;
   if (sprintUsedSinceLastStep && isTutorialNeeded('sprint')) result.push('sprint');
   if (G.radar && isTutorialNeeded('radar')) result.push('radar');
-  if (G.floor === 0 && G.time >= WATER_TUTORIAL_AT_SECONDS - GUIDANCE_TIME_EPSILON && isTutorialNeeded('water')) result.push('water');
-  if (isTutorialNeeded('repair') && G.leaks.some(leak => !leak.fixed && tileVisible(leak.x+0.5, leak.y+0.5, true))) result.push('repair');
-  if (isTutorialNeeded('lifeform') && G.lifeforms.some(lifeform => tileVisible(lifeform.x, lifeform.y))) result.push('lifeform');
-  if (G.time >= AIR_TUTORIAL_AT_SECONDS - GUIDANCE_TIME_EPSILON && isTutorialNeeded('airsupply')) result.push('airsupply');
+  if (
+    G.floor === 0 &&
+    G.time >= WATER_TUTORIAL_AT_SECONDS - GUIDANCE_TIME_EPSILON &&
+    isTutorialNeeded('water')
+  )
+    result.push('water');
+  if (
+    isTutorialNeeded('repair') &&
+    G.leaks.some((leak) => !leak.fixed && tileVisible(leak.x + 0.5, leak.y + 0.5, true))
+  )
+    result.push('repair');
+  if (
+    isTutorialNeeded('lifeform') &&
+    G.lifeforms.some((lifeform) => tileVisible(lifeform.x, lifeform.y))
+  )
+    result.push('lifeform');
+  if (G.time >= AIR_TUTORIAL_AT_SECONDS - GUIDANCE_TIME_EPSILON && isTutorialNeeded('airsupply'))
+    result.push('airsupply');
   if (sealedJustNow && isTutorialNeeded('doorCompass')) result.push('doorCompass');
   return result;
 }
 
-function displayNext(){
+function displayNext() {
   currentTutorial = tutorialQueue.shift();
   if (!currentTutorial) return;
   tutorialSecondsRemaining = TUTORIAL_DURATION_SECONDS;
   showTutorialCard(currentTutorial, TUTORIALS[currentTutorial]);
   syncTutorialCountdown(tutorialSecondsRemaining);
-  if (replayPending){
+  if (replayPending) {
     replayPending = false;
     replayAcknowledged = true;
     emit(EVENT.tutorialsReplayCardOpened);
   }
 }
 
-function clearTutorialCards(){
+function clearTutorialCards() {
   tutorialQueue = [];
   currentTutorial = null;
   sprintUsedSinceLastStep = false;
@@ -177,28 +207,33 @@ function clearTutorialCards(){
   showTutorialOverlay(false);
 }
 
-function clearPending(){
+function clearPending() {
   fallbackGuideQueue = [];
   clearTutorialCards();
   openLeakCountBeforeStep = 0;
 }
 
 /** Evaluates player guidance after a completed simulation step. */
-export function tickGuidance(deltaSeconds = 0){
+export function tickGuidance(deltaSeconds = 0) {
   if (STATE !== 'play' || !G) return;
   if (isTraining()) return;
   const activeTutorial = currentTutorial;
-  for (const tutorialId of candidates()){
+  for (const tutorialId of candidates()) {
     if (!SETTINGS.tutorials) fallbackGuideQueue.push(tutorialId);
     else tutorialQueue.push(tutorialId);
   }
   sprintUsedSinceLastStep = false;
-  if (!SETTINGS.tutorials && fallbackGuideQueue.length && !flashBusy()){
+  if (!SETTINGS.tutorials && fallbackGuideQueue.length && !flashBusy()) {
     const tutorialId = fallbackGuideQueue.shift();
     fallbackGuidesShown.add(tutorialId);
     emit(EVENT.flash, { cat: 'guide', text: TUTORIALS[tutorialId].flash });
   }
-  if (activeTutorial && currentTutorial === activeTutorial && !isHoveringTutorial && !tutorialHasFocus){
+  if (
+    activeTutorial &&
+    currentTutorial === activeTutorial &&
+    !isHoveringTutorial &&
+    !tutorialHasFocus
+  ) {
     tutorialSecondsRemaining = Math.max(0, tutorialSecondsRemaining - deltaSeconds);
     if (tutorialSecondsRemaining < GUIDANCE_TIME_EPSILON) dismissTutorial();
     else syncTutorialCountdown(tutorialSecondsRemaining);
@@ -207,7 +242,7 @@ export function tickGuidance(deltaSeconds = 0){
 }
 
 /** Dismisses a visible tutorial card or delegates the action to training. */
-export function dismissTutorial(shouldDismiss = true){
+export function dismissTutorial(shouldDismiss = true) {
   if (STATE === 'play' && isTraining()) return coachAct(shouldDismiss);
   if (STATE !== 'play' || !currentTutorial) return false;
   if (!shouldDismiss) return true;
@@ -224,53 +259,69 @@ export function dismissTutorial(shouldDismiss = true){
 }
 
 /** Advances locked-door and first-floor door guidance once per frame. */
-export function tickCues(){
+export function tickCues() {
   if (!G) return;
   const nowMs = performance.now();
-  if (G.openLeaks > 0 && atDoor()){
+  if (G.openLeaks > 0 && atDoor()) {
     if (doorPresenceStartedAtMs === null) doorPresenceStartedAtMs = nowMs;
-    if (nowMs - doorPresenceStartedAtMs >= LOCKED_DOOR_CUE_DELAY_MS &&
-        nowMs - lastLockedDoorCueAtMs >= LOCKED_DOOR_CUE_REPEAT_MS){
+    if (
+      nowMs - doorPresenceStartedAtMs >= LOCKED_DOOR_CUE_DELAY_MS &&
+      nowMs - lastLockedDoorCueAtMs >= LOCKED_DOOR_CUE_REPEAT_MS
+    ) {
       lastLockedDoorCueAtMs = nowMs;
-      emit(EVENT.flash, { cat: 'alert',
-        text: `DOOR LOCKED — ${G.openLeaks} LEAK${G.openLeaks === 1 ? '' : 'S'} STILL OPEN` });
+      emit(EVENT.flash, {
+        cat: 'alert',
+        text: `DOOR LOCKED — ${G.openLeaks} LEAK${G.openLeaks === 1 ? '' : 'S'} STILL OPEN`,
+      });
     }
   } else doorPresenceStartedAtMs = null;
-  if (G.floor === 0 && !firstFloorDoorCueShown && G.descend > FIRST_FLOOR_DOOR_PROGRESS_THRESHOLD){
+  if (G.floor === 0 && !firstFloorDoorCueShown && G.descend > FIRST_FLOOR_DOOR_PROGRESS_THRESHOLD) {
     firstFloorDoorCueShown = true;
     emit(EVENT.flash, { cat: 'guide', text: 'HOLD STILL AT THE DOOR UNTIL IT OPENS' });
   }
 }
 
-function atDoor(){
+function atDoor() {
   if (!G || !G.plumber || !G.exitTiles) return false;
   const plumber = G.plumber;
-  for (const exitTile of G.exitTiles){
-    if (Math.hypot(exitTile.x + 0.5 - plumber.x, exitTile.y + 0.5 - plumber.y) < DOOR_PROXIMITY_TILES) return true;
+  for (const exitTile of G.exitTiles) {
+    if (
+      Math.hypot(exitTile.x + 0.5 - plumber.x, exitTile.y + 0.5 - plumber.y) < DOOR_PROXIMITY_TILES
+    )
+      return true;
   }
   return false;
 }
 
 /** Emits the first cue when the plumber's own noise crosses LOUD. */
-export function tickLoudFlash(){
-  if (!announcedCues.has(LOUD_NOISE_CUE) && G && G.selfNoise >= NOISE.LOUD){
+export function tickLoudFlash() {
+  if (!announcedCues.has(LOUD_NOISE_CUE) && G && G.selfNoise >= NOISE.LOUD) {
     announcedCues.add(LOUD_NOISE_CUE);
     emit(EVENT.flash, { cat: 'danger', text: 'LOUD SOUND. A LIFEFORM MAY HEAR YOU' });
   }
 }
 
 /** Wires tutorial, hint, and training events into the guidance flow. */
-export function bindGuidance(){
+export function bindGuidance() {
   completedTutorials = loadCompletedTutorials();
   fallbackGuidesShown = new Set();
   clearPending();
   bindTutorialCard({
     onDismiss: dismissTutorial,
-    onHoverChange: isHovering => { isHoveringTutorial = isHovering; },
-    onFocusChange: hasFocus => { tutorialHasFocus = hasFocus; },
+    onHoverChange: (isHovering) => {
+      isHoveringTutorial = isHovering;
+    },
+    onFocusChange: (hasFocus) => {
+      tutorialHasFocus = hasFocus;
+    },
   });
-  on(EVENT.sprint, () => { sprintUsedSinceLastStep = true; });
-  on(EVENT.runStart, () => { fallbackGuidesShown.clear(); clearPending(); });
+  on(EVENT.sprint, () => {
+    sprintUsedSinceLastStep = true;
+  });
+  on(EVENT.runStart, () => {
+    fallbackGuidesShown.clear();
+    clearPending();
+  });
   on(EVENT.floorBuilt, clearPending);
   on(EVENT.tutorialsReset, resetTutorials);
   on(EVENT.settingsChanged, tutorialSettingChanged);
@@ -282,9 +333,10 @@ export function bindGuidance(){
   on(EVENT.trainingDone, trainingDone);
 }
 
-function resetTutorials(){
-  try { localStorage.setItem(STORAGE_KEY, '[]'); }
-  catch (error){
+function resetTutorials() {
+  try {
+    localStorage.setItem(STORAGE_KEY, '[]');
+  } catch (error) {
     console.warn('Could not reset tutorial history:', error);
     emit(EVENT.tutorialsResetResult, false);
     return;
@@ -297,20 +349,20 @@ function resetTutorials(){
   if (replayPending) emit(EVENT.tutorialsReplayStarted);
 }
 
-function tutorialSettingChanged(key){
+function tutorialSettingChanged(key) {
   if (key !== 'tutorials' && key !== '*') return;
   if (SETTINGS.tutorials) fallbackGuideQueue = [];
   else clearPending();
 }
 
-function stateChanged(){
-  if (STATE === 'splash'){
+function stateChanged() {
+  if (STATE === 'splash') {
     announcedCues.clear();
     firstFloorDoorCueShown = false;
     doorPresenceStartedAtMs = null;
     lastLockedDoorCueAtMs = -Infinity;
   }
-  if (STATE === 'pause'){
+  if (STATE === 'pause') {
     showTutorialOverlay(false);
     isHoveringTutorial = false;
     tutorialHasFocus = false;
@@ -324,22 +376,21 @@ const HEARD_CUE_BY_STATE = {
   HUNT: "IT'S COMING AFTER YOU",
 };
 
-function lifeformHeard({ to: nextState }){
+function lifeformHeard({ to: nextState }) {
   const cue = HEARD_CUE_BY_STATE[nextState];
-  if (cue && !announcedCues.has(nextState)){
+  if (cue && !announcedCues.has(nextState)) {
     announcedCues.add(nextState);
     emit(EVENT.flash, { cat: 'danger', text: cue });
   }
 }
 
-function trainingStepDone(stepId){
-  const step = TRAINING_STEPS.find(trainingStep => trainingStep.id === stepId);
+function trainingStepDone(stepId) {
+  const step = TRAINING_STEPS.find((trainingStep) => trainingStep.id === stepId);
   if (step) emit(EVENT.flash, { cat: 'guide', text: `${step.title} DONE` });
 }
 
-function trainingDone(){
+function trainingDone() {
   saveTrainingRecord({ completed: true });
   hideTrainingCards();
   openTrainingComplete();
 }
-

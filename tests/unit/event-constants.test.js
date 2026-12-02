@@ -34,9 +34,13 @@ function stripComments(src) {
   let out = '';
   let i = 0;
   while (i < src.length) {
-    const c = src[i], d = src[i + 1];
+    const c = src[i],
+      d = src[i + 1];
     if (c === '/' && d === '/') {
-      while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
+      while (i < src.length && src[i] !== '\n') {
+        out += ' ';
+        i++;
+      }
       continue;
     }
     if (c === '/' && d === '*') {
@@ -44,9 +48,12 @@ function stripComments(src) {
         out += src[i] === '\n' ? '\n' : ' ';
         i++;
       }
-      out += '  '; i += 2; continue;
+      out += '  ';
+      i += 2;
+      continue;
     }
-    out += c; i++;
+    out += c;
+    i++;
   }
   return out;
 }

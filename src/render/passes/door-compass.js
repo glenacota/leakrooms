@@ -30,9 +30,9 @@ const BOB_CSS = 2.5;
 let alpha = 0;
 
 /* The door reach test, the same as the one that starts the door hold. */
-function atDoor(){
+function atDoor() {
   const p = G.plumber;
-  for (const e of G.exitTiles){
+  for (const e of G.exitTiles) {
     if (Math.hypot(e.x + 0.5 - p.x, e.y + 0.5 - p.y) < DOOR.REACH) return true;
   }
   return false;
@@ -41,7 +41,7 @@ function atDoor(){
 /* Whether the cue should be showing at all. Radar does not force it: the
    compass shows only once every leak is sealed, the plumber is not at the
    door, and he is standing still. */
-function wanted(){
+function wanted() {
   return G.openLeaks === 0 && !atDoor() && !G.plumber.moving;
 }
 
@@ -51,27 +51,35 @@ function wanted(){
  *
  * @param {object} rc - the render frame context.
  */
-export function doorCompass(rc){
+export function doorCompass(rc) {
   const on = wanted();
   alpha = on ? Math.min(1, alpha + rc.dt / FADE_IN) : Math.max(0, alpha - rc.dt / FADE_OUT);
   if (alpha <= 0) return;
 
-  const {p} = rc;
+  const { p } = rc;
   const door = G.exitTiles[0];
   if (!door) return;
 
   /* Work in device pixels. w2sx and w2sy take tile coordinates and return
      device pixels, so the plumber's and the door's screen positions come
      straight from the frame's mapping. */
-  const px = rc.w2sx(p.x), py = rc.w2sy(p.y);
-  const dxT = door.x + 0.5, dyT = door.y + 0.5;
-  const dx = rc.w2sx(dxT) - px, dy = rc.w2sy(dyT) - py;
+  const px = rc.w2sx(p.x),
+    py = rc.w2sy(p.y);
+  const dxT = door.x + 0.5,
+    dyT = door.y + 0.5;
+  const dx = rc.w2sx(dxT) - px,
+    dy = rc.w2sy(dyT) - py;
   const len = Math.hypot(dx, dy) || 1;
-  const ux = dx / len, uy = dy / len;
+  const ux = dx / len,
+    uy = dy / len;
 
-  const cw = ctx.canvas.width, ch = ctx.canvas.height;
+  const cw = ctx.canvas.width,
+    ch = ctx.canvas.height;
   const m = EDGE_MARGIN * DPR;
-  const left = m, right = cw - m, top = m, bottom = ch - m;
+  const left = m,
+    right = cw - m,
+    top = m,
+    bottom = ch - m;
 
   /* Walk from the plumber toward the door until the ray leaves the margin
      box. Each axis gives a distance; the nearer one is the edge. A door
@@ -80,8 +88,8 @@ export function doorCompass(rc){
   const ty = uy > 0 ? (bottom - py) / uy : uy < 0 ? (top - py) / uy : Infinity;
   const s = Math.max(0, Math.min(tx, ty, len));
 
-  const pulse = 0.5 + 0.5 * Math.sin(rc.t / 1000 * PULSE_SPEED);
-  const bob = Math.sin(rc.t / 1000 * BOB_SPEED) * BOB_CSS * DPR;
+  const pulse = 0.5 + 0.5 * Math.sin((rc.t / 1000) * PULSE_SPEED);
+  const bob = Math.sin((rc.t / 1000) * BOB_SPEED) * BOB_CSS * DPR;
   const x = px + dx * (s / len) + ux * bob;
   const y = py + dy * (s / len) + uy * bob;
   const ang = Math.atan2(dy, dx);
@@ -98,7 +106,9 @@ export function doorCompass(rc){
   g.addColorStop(0, `rgba(143,208,122,${0.35 + 0.25 * pulse})`);
   g.addColorStop(1, 'rgba(143,208,122,0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, glowR, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, glowR, 0, Math.PI * 2);
+  ctx.fill();
 
   /* The chevron, pointing along the bearing. */
   ctx.save();
@@ -125,7 +135,8 @@ export function doorCompass(rc){
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3 * DPR;
   ctx.strokeStyle = 'rgba(12,14,10,0.9)';
-  const lx = x - ux * labelOff, ly = y - uy * labelOff;
+  const lx = x - ux * labelOff,
+    ly = y - uy * labelOff;
   ctx.strokeText(`DOOR`, lx, ly);
   ctx.fillStyle = GREEN;
   ctx.fillText(`DOOR`, lx, ly);

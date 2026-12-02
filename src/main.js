@@ -1,3 +1,3 @@
 // Entry point, start the game
-import {boot} from './boot.js';
+import { boot } from './boot.js';
 boot();

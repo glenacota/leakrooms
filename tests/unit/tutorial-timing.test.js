@@ -10,7 +10,7 @@ import { tickCues, tickGuidance } from '../../src/ui/guidance.js';
 const { G, els, store, press } = await loadGame();
 const historyKey = 'leakrooms.tutorials.v1';
 
-function quietFloor(){
+function quietFloor() {
   G.wetArr.fill(0);
   G.maskArr.fill(0);
   G.leaks = [];
@@ -43,14 +43,14 @@ test('active countdown freezes on pause and interaction, then advances the queue
   assert.equal(els['tutorial-overlay'].hidden, false);
   assert.equal(els['tutorial-countdown'].textContent, '[7s]');
 
-  els['tutorial-overlay']._fire('pointerenter', { pointerType:'mouse' });
+  els['tutorial-overlay']._fire('pointerenter', { pointerType: 'mouse' });
   tickGuidance(20);
   assert.equal(els['tutorial-countdown'].textContent, '[7s]');
-  els['tutorial-overlay']._fire('pointerleave', { pointerType:'mouse' });
+  els['tutorial-overlay']._fire('pointerleave', { pointerType: 'mouse' });
   els['tutorial-overlay']._fire('focusin', {});
   tickGuidance(20);
   assert.equal(els['tutorial-countdown'].textContent, '[7s]');
-  els['tutorial-overlay']._fire('focusout', { relatedTarget:null });
+  els['tutorial-overlay']._fire('focusout', { relatedTarget: null });
 
   tickGuidance(6.99);
   assert.equal(els['tutorial-countdown'].textContent, '[1s]');
@@ -59,9 +59,9 @@ test('active countdown freezes on pause and interaction, then advances the queue
   assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint']);
   assert.equal(els['tutorial-title'].textContent, 'Use the radar sparingly');
   assert.equal(els['tutorial-countdown'].textContent, '[9s]');
-  press('Enter', { repeat:true });
+  press('Enter', { repeat: true });
   assert.equal(els['tutorial-title'].textContent, 'Use the radar sparingly');
-  els['tutorial-overlay']._fire('pointerenter', { pointerType:'touch' });
+  els['tutorial-overlay']._fire('pointerenter', { pointerType: 'touch' });
   tickGuidance(1);
   assert.equal(els['tutorial-countdown'].textContent, '[8s]');
   tickGuidance(9);
@@ -70,7 +70,7 @@ test('active countdown freezes on pause and interaction, then advances the queue
   assert.equal(STATE, 'play');
 });
 
-test('locked-door guidance starts its delay when the performance clock is zero', t => {
+test('locked-door guidance starts its delay when the performance clock is zero', (t) => {
   const performanceDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'performance');
   let nowMs = 0;
   Object.defineProperty(globalThis, 'performance', {
@@ -80,7 +80,7 @@ test('locked-door guidance starts its delay when the performance clock is zero',
   t.after(() => Object.defineProperty(globalThis, 'performance', performanceDescriptor));
 
   const flashes = [];
-  const unsubscribe = on(EVENT.flash, cue => flashes.push(cue));
+  const unsubscribe = on(EVENT.flash, (cue) => flashes.push(cue));
   t.after(unsubscribe);
 
   startRun();
@@ -104,11 +104,12 @@ test('locked-door guidance starts its delay when the performance clock is zero',
 test('death discards visible and queued cards without completing them', () => {
   startRun();
   quietFloor();
-  const x = Math.floor(G.plumber.x), y = Math.floor(G.plumber.y);
-  const i = y*MAP.WIDTH_TILES + x;
+  const x = Math.floor(G.plumber.x),
+    y = Math.floor(G.plumber.y);
+  const i = y * MAP.WIDTH_TILES + x;
   G.wetArr[i] = 1;
   G.maskArr[i] = G.lightArr[i] = 1;
-  G.leaks = [{ x, y, fixed:false }];
+  G.leaks = [{ x, y, fixed: false }];
   G.time = 20;
   tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'How to find a leak');
@@ -133,9 +134,10 @@ test('death discards visible and queued cards without completing them', () => {
 test('rebuilding a floor discards the current card without completing it', () => {
   startRun();
   quietFloor();
-  const x = Math.floor(G.plumber.x), y = Math.floor(G.plumber.y);
-  const i = y*MAP.WIDTH_TILES + x;
-  G.leaks = [{ x, y, fixed:false }];
+  const x = Math.floor(G.plumber.x),
+    y = Math.floor(G.plumber.y);
+  const i = y * MAP.WIDTH_TILES + x;
+  G.leaks = [{ x, y, fixed: false }];
   G.maskArr[i] = 1;
   tickGuidance();
   assert.equal(els['tutorial-title'].textContent, 'How to seal a leak');

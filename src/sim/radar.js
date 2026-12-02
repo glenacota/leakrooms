@@ -14,7 +14,7 @@ import { NOISE } from '../config/constants.js';
    radar's job is not revealing space but announcing presence. A live radar
    pings every frame while it is on — loud enough to wake sleepers and pull
    hunters off their trail. */
-export function tickRadarReveal(radarState){
+export function tickRadarReveal(radarState) {
   if (!radarState.radar) return;
   /* A live radar pings every frame while it is on — loud enough to wake
      sleepers and pull hunters off their trail. */

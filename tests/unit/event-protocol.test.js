@@ -9,9 +9,9 @@ const { transition } = await import('../../src/game/run.js');
 test('run transition emits screen, HUD, then state', () => {
   const events = [];
   const off = [
-    on(EVENT.screen, value => events.push(['screen', value])),
-    on(EVENT.hud, value => events.push(['hud', value])),
-    on(EVENT.state, value => events.push(['state', value])),
+    on(EVENT.screen, (value) => events.push(['screen', value])),
+    on(EVENT.hud, (value) => events.push(['hud', value])),
+    on(EVENT.state, (value) => events.push(['state', value])),
   ];
   try {
     transition('pause');

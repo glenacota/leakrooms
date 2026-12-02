@@ -40,13 +40,13 @@ function importsOf(file) {
   return out;
 }
 
-const GRAPH = new Map(FILES.map(f => [f, importsOf(f)]));
+const GRAPH = new Map(FILES.map((f) => [f, importsOf(f)]));
 
 /* The layers that must not know the outside world exists. Each entry is the
    folder and the folders it is forbidden to import. */
 const LAYERS = [
-  { dir: 'src/sim/',    banned: ['src/render/', 'src/ui/', 'src/game/', 'src/audio/'] },
-  { dir: 'src/util/',   banned: ['src/render/', 'src/ui/', 'src/game/', 'src/audio/'] },
+  { dir: 'src/sim/', banned: ['src/render/', 'src/ui/', 'src/game/', 'src/audio/'] },
+  { dir: 'src/util/', banned: ['src/render/', 'src/ui/', 'src/game/', 'src/audio/'] },
   { dir: 'src/config/', banned: ['src/render/', 'src/ui/', 'src/game/', 'src/audio/'] },
 ];
 
@@ -60,25 +60,27 @@ test('the simulation layers import nothing above them', () => {
     for (const f of FILES) {
       if (!f.startsWith(layer.dir)) continue;
       for (const dep of GRAPH.get(f) || []) {
-        const hit = layer.banned.find(b => dep.startsWith(b));
+        const hit = layer.banned.find((b) => dep.startsWith(b));
         if (hit) offenders.push(`${f} -> ${dep} (${layer.dir} must not import ${hit})`);
       }
     }
   }
-  assert.deepEqual(offenders, [],
-    `a low layer imports up the tree:\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(offenders, [], `a low layer imports up the tree:\n  ${offenders.join('\n  ')}`);
 });
 
 test('the run, floor and loop import no renderer and no UI', () => {
   const offenders = [];
   for (const f of MIDDLE) {
     for (const dep of GRAPH.get(f) || []) {
-      const hit = MIDDLE_BANNED.find(b => dep.startsWith(b));
+      const hit = MIDDLE_BANNED.find((b) => dep.startsWith(b));
       if (hit) offenders.push(`${f} -> ${dep} (must not import ${hit})`);
     }
   }
-  assert.deepEqual(offenders, [],
-    `the run, floor or loop reach up into the renderer or the shell:\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `the run, floor or loop reach up into the renderer or the shell:\n  ${offenders.join('\n  ')}`
+  );
 });
 
 test('the run, floor and loop never touch the document', () => {
@@ -89,8 +91,11 @@ test('the run, floor and loop never touch the document', () => {
       if (/\bdocument\s*\./.test(line)) offenders.push(`${f}:${i + 1} ${line.trim()}`);
     });
   }
-  assert.deepEqual(offenders, [],
-    `the DOM belongs to ui/, not to the run, floor or loop:\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `the DOM belongs to ui/, not to the run, floor or loop:\n  ${offenders.join('\n  ')}`
+  );
 });
 
 test('boot wires illustration without drawing it', () => {
@@ -98,24 +103,31 @@ test('boot wires illustration without drawing it', () => {
   assert.doesNotMatch(boot, /\bgetContext\s*\(/);
   assert.doesNotMatch(boot, /manual-(?:battery|stamina|noise)/);
   const drawingModules = [
-    'src/render/illustration.js', 'src/render/battery-meter.js',
-    'src/render/stamina-meter.js', 'src/render/noise-visuals.js',
+    'src/render/illustration.js',
+    'src/render/battery-meter.js',
+    'src/render/stamina-meter.js',
+    'src/render/noise-visuals.js',
     'src/render/passes/ripples.js',
   ];
-  assert.deepEqual(GRAPH.get('src/boot.js').filter(dep => drawingModules.includes(dep)), []);
+  assert.deepEqual(
+    GRAPH.get('src/boot.js').filter((dep) => drawingModules.includes(dep)),
+    []
+  );
 });
 
 /* The state refactor moves G behind a facade and gives each sim module its
    state explicitly. Until every module is converted, the files that still
    import state.js are named here; a new importer fails the test instead of
    joining the list silently. */
-const ALLOWED = [
-];
+const ALLOWED = [];
 
 test('only the allowlisted sim modules import state.js', () => {
-  const importers = FILES
-    .filter(f => f.startsWith('src/sim/') && (GRAPH.get(f) || []).includes('src/sim/state.js'))
-    .sort();
-  assert.deepEqual(importers, [...ALLOWED].sort(),
-    `src/sim/** imports state.js outside the allowlist:\n  ${importers.join('\n  ')}`);
+  const importers = FILES.filter(
+    (f) => f.startsWith('src/sim/') && (GRAPH.get(f) || []).includes('src/sim/state.js')
+  ).sort();
+  assert.deepEqual(
+    importers,
+    [...ALLOWED].sort(),
+    `src/sim/** imports state.js outside the allowlist:\n  ${importers.join('\n  ')}`
+  );
 });

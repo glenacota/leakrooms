@@ -9,7 +9,9 @@ export const pad = { x: 0, y: 0, sprint: false };
 /* Releases everything held, keys and stick alike. Every place that needs a clean
    slate (focus loss, state change, closing the chooser) calls this one function,
    so a new input source cannot be forgotten in one of them. */
-export function clearInput(){
+export function clearInput() {
   for (const k in keys) delete keys[k];
-  pad.x = 0; pad.y = 0; pad.sprint = false;
+  pad.x = 0;
+  pad.y = 0;
+  pad.sprint = false;
 }

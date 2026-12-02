@@ -49,7 +49,9 @@ test('clearAll wipes everything', () => {
 test('emit passes args', () => {
   clearAll();
   let received = null;
-  on('ev', (...a) => { received = a; });
+  on('ev', (...a) => {
+    received = a;
+  });
   emit('ev', 1, 'two', 3);
   assert.deepEqual(received, [1, 'two', 3]);
 });

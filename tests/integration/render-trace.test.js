@@ -12,15 +12,16 @@ const GOLDEN = path.join(ROOT, 'tests', 'fixtures', 'render-trace.json');
 const ACTUAL = path.join(ROOT, 'tests', '.trace-actual.json');
 
 // seeded Math.random BEFORE importing game
-function mulberry32(a){
-  return function(){
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
+function mulberry32(a) {
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-Math.random = mulberry32(0xBEEF);
+Math.random = mulberry32(0xbeef);
 
 const { A, recCtx } = await loadGame({ recordMain: true });
 const buildFloor = A.buildFloor;
@@ -46,7 +47,7 @@ test('render trace matches golden', () => {
 
   /* Write the whole log on a failure, not just the hash: a hash says the trace
      moved and nothing about where it moved. */
-  const writeActual = (why)=>{
+  const writeActual = (why) => {
     fs.writeFileSync(ACTUAL, JSON.stringify(log, null, 1) + '\n');
     throw new Error(why + '; wrote the full trace to ' + ACTUAL);
   };
@@ -54,5 +55,7 @@ test('render trace matches golden', () => {
   if (!fs.existsSync(GOLDEN)) writeActual('golden missing');
   const golden = JSON.parse(fs.readFileSync(GOLDEN, 'utf8'));
   if (golden.sha1 !== actual.sha1 || golden.length !== actual.length)
-    writeActual(`trace mismatch: golden ${golden.sha1}/${golden.length} vs actual ${actual.sha1}/${actual.length}`);
+    writeActual(
+      `trace mismatch: golden ${golden.sha1}/${golden.length} vs actual ${actual.sha1}/${actual.length}`
+    );
 });

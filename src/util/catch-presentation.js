@@ -16,12 +16,12 @@ export const CATCH_ZOOM_MAX = 150;
 let startedAt = null;
 
 /** Starts the beat. Called once, when the run ends by being caught. */
-export function beginCatchPresentation(now = performance.now()){
+export function beginCatchPresentation(now = performance.now()) {
   startedAt = now;
 }
 
 /** True while the beat is playing. */
-export function catchPresenting(){
+export function catchPresenting() {
   return startedAt !== null;
 }
 
@@ -32,7 +32,7 @@ export function catchPresenting(){
  * @param {number} [now]
  * @returns {number}
  */
-export function catchProgress(now = performance.now()){
+export function catchProgress(now = performance.now()) {
   if (startedAt === null) return 1;
   return Math.min(1, Math.max(0, (now - startedAt) / CATCH_MS));
 }
@@ -42,7 +42,7 @@ export function catchProgress(now = performance.now()){
  * @param {number} [now]
  * @returns {number}
  */
-export function catchZoomScale(now = performance.now()){
+export function catchZoomScale(now = performance.now()) {
   if (startedAt === null) return 1;
   const k = catchProgress(now);
   const zoomIn = k * k * (3 - 2 * k);
@@ -50,12 +50,12 @@ export function catchZoomScale(now = performance.now()){
 }
 
 /** True once the beat has run its full length. */
-export function catchDue(now = performance.now()){
+export function catchDue(now = performance.now()) {
   return startedAt !== null && now - startedAt >= CATCH_MS;
 }
 
 /** True only after repeated input has had time to stop suppressing a new catch beat. */
-export function catchSkippable(now = performance.now()){
+export function catchSkippable(now = performance.now()) {
   return startedAt !== null && now - startedAt >= CATCH_SKIP_GRACE_MS;
 }
 
@@ -64,7 +64,7 @@ export function catchSkippable(now = performance.now()){
  *
  * @returns {boolean}
  */
-export function endCatchPresentation(){
+export function endCatchPresentation() {
   const was = startedAt !== null;
   startedAt = null;
   return was;

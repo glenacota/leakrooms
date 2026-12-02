@@ -3,17 +3,19 @@ import { clearCard, clockText, DEATH_CAUSE, isTraining, resetArmed, STATE } from
 import { emit, on, EVENT } from '../util/events.js';
 import { buildShiftReport } from './shift-report.js';
 
-const el = id => document.getElementById(id);
+const el = (id) => document.getElementById(id);
 const LOW_AIR_REMAINING_RATIO = 0.34;
 
-function elapsed(time){
-  return `${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`;
+function elapsed(time) {
+  return `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
 }
 
-function orderHeading(terms, copy, time, timestamp){
+function orderHeading(terms, copy, time, timestamp) {
   const endedAt = new Date(timestamp);
   const date = new Intl.DateTimeFormat(undefined, {
-    day:'2-digit', month:'short', year:'numeric',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
   }).format(endedAt);
   return `<div class="end-order-heading">
         <div>
@@ -32,10 +34,14 @@ function orderHeading(terms, copy, time, timestamp){
       </div>`;
 }
 
-function invoiceSection(lines, total){
-  const rows = lines.map(({description, qty, rate, amount, isCost}) => `
+function invoiceSection(lines, total) {
+  const rows = lines
+    .map(
+      ({ description, qty, rate, amount, isCost }) => `
     <tr><th scope="row"${isCost ? ' class="end-cost"' : ''}>${description}</th><td${isCost ? ' class="end-cost"' : ''}>${qty}</td><td${isCost ? ' class="end-cost"' : ''}>${rate}</td><td${isCost ? ' class="end-cost"' : ''}>${formatCredits(amount)}</td></tr>
-  `).join('');
+  `
+    )
+    .join('');
   return `<section class="end-section end-invoice">
       <h3>CREDITS ₵</h3>
       <table class="end-invoice-details">
@@ -54,11 +60,11 @@ const END_COPY = {
   lost: {
     stamp: 'FAILED',
     client: "Stop charging us for people who aren't coming back.",
-    management: "Employees are reminded that safety protocols exist for a reason.",
+    management: 'Employees are reminded that safety protocols exist for a reason.',
   },
 };
 
-function endReport(report, won, shiftReport){
+function endReport(report, won, shiftReport) {
   const copy = won ? END_COPY.won : END_COPY.lost;
   return `
     <section class="end-section end-order">
@@ -68,19 +74,19 @@ function endReport(report, won, shiftReport){
 }
 
 /** Binds the text shown on the dead, win, and floor-clear cards. */
-export function bindCards(){
+export function bindCards() {
   const winStats = el('end-stats');
-  winStats.addEventListener('animationend', event => {
+  winStats.addEventListener('animationend', (event) => {
     if (event.animationName === 'end-stamp' && STATE === 'win') emit(EVENT.sfx, 'stamp');
   });
   on(EVENT.dead, syncDeathCard);
-  on(EVENT.win, report => syncWinCard(winStats, report));
+  on(EVENT.win, (report) => syncWinCard(winStats, report));
   on(EVENT.clearShow, syncFloorClearCard);
   on(EVENT.reset, syncResetLabel);
   on(EVENT.state, () => syncResetLabel(resetArmed));
 }
 
-function syncDeathCard({ lives, cause, report }){
+function syncDeathCard({ lives, cause, report }) {
   const title = el('dead-title');
   const sub = el('dead-sub');
   const subMessage = el('dead-sub-message');
@@ -88,27 +94,28 @@ function syncDeathCard({ lives, cause, report }){
   const tape = el('dead-tape');
   const endReportCard = el('dead-over');
   el('dead-wrap').scrollTop = 0;
-  if (lives > 0){
+  if (lives > 0) {
     tape.hidden = false;
     endReportCard.hidden = true;
     if (cause === DEATH_CAUSE.CAUGHT) title.textContent = 'FATAL ATTACK';
     else if (cause === DEATH_CAUSE.CLOCK) title.textContent = 'RESPIRATORY FAILURE';
     retryButton.textContent = 'SEND NEXT CREW MEMBER';
     sub.textContent = `CREW COUNT: ${lives}`;
-    subMessage.textContent = 'We mourn the loss of a valued employee.\nDeployment of the replacement resource is underway.';
+    subMessage.textContent =
+      'We mourn the loss of a valued employee.\nDeployment of the replacement resource is underway.';
     return;
   }
 
   tape.hidden = true;
   endReportCard.hidden = false;
-  if (report){
+  if (report) {
     const shiftReport = buildShiftReport(report, false);
     el('dead-stats').innerHTML = endReport(report, false, shiftReport);
   }
   retryButton.textContent = 'TRY AGAIN';
 }
 
-function syncWinCard(winStats, report){
+function syncWinCard(winStats, report) {
   el('win-wrap').scrollTop = 0;
   const shiftReport = buildShiftReport(report, true);
   winStats.innerHTML = endReport(report, true, shiftReport);
@@ -116,28 +123,29 @@ function syncWinCard(winStats, report){
     emit(EVENT.sfx, 'stamp');
 }
 
-function syncFloorClearCard(){
+function syncFloorClearCard() {
   el('clear-clock').textContent = clockText(clearCard.clock);
   el('clear-floor').textContent = clearCard.floor + 1;
   el('clear-leaks').textContent = clearCard.leaks;
   el('clear-forms').textContent = clearCard.lifeforms;
-  el('clear-sub').textContent = clearCard.clock >= FLOOR_CLOCK * LOW_AIR_REMAINING_RATIO
-    ? 'GOOD WORK. MANAGEMENT NOTICES.'
-    : 'SEALED. MANAGEMENT HAS NO COMMENT.';
+  el('clear-sub').textContent =
+    clearCard.clock >= FLOOR_CLOCK * LOW_AIR_REMAINING_RATIO
+      ? 'GOOD WORK. MANAGEMENT NOTICES.'
+      : 'SEALED. MANAGEMENT HAS NO COMMENT.';
 }
 
 // The same button restarts a shift, or leaves training when it is running.
-function syncResetLabel(isArmed){
+function syncResetLabel(isArmed) {
   const resetButton = el('btn-reset-run');
   if (!resetButton) return;
-  if (isArmed){
+  if (isArmed) {
     resetButton.textContent = 'TAP AGAIN — LOSES THE SHIFT';
     return;
   }
   resetButton.textContent = isTraining() ? 'EXIT TRAINING' : 'RESTART SHIFT';
 }
 
-function formatCredits(amount){
+function formatCredits(amount) {
   const formatted = new Intl.NumberFormat('en-US').format(Math.abs(amount));
   return amount < 0 || Object.is(amount, -0) ? `−${formatted}` : formatted;
 }

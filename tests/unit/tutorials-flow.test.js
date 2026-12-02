@@ -10,7 +10,7 @@ import { dismissTutorial, tickGuidance } from '../../src/ui/guidance.js';
 const { G, els, store, press } = await loadGame();
 const historyKey = 'leakrooms.tutorials.v1';
 
-function freshRun(){
+function freshRun() {
   setOption('tutorials', true);
   emit('tutorials:reset');
   flashReset();
@@ -55,7 +55,7 @@ test('disabling tutorials in settings clears pending cards without completing th
 
   flashReset();
   const cues = [];
-  const unsubscribe = on('flash', cue => cues.push(cue.text));
+  const unsubscribe = on('flash', (cue) => cues.push(cue.text));
   tickGuidance();
   assert.deepEqual(cues, ['RADAR IS LOUD AND DRAINS BATTERY']);
   assert.equal(store.has(historyKey), false);
@@ -82,10 +82,14 @@ test('fallback messages wait for the previous flash instead of replacing it', ()
   const originalClearTimeout = global.clearTimeout;
   const timers = new Map();
   let next = 0;
-  global.setTimeout = fn => { const id = ++next; timers.set(id, fn); return id; };
-  global.clearTimeout = id => timers.delete(id);
+  global.setTimeout = (fn) => {
+    const id = ++next;
+    timers.set(id, fn);
+    return id;
+  };
+  global.clearTimeout = (id) => timers.delete(id);
   const cues = [];
-  const unsubscribe = on('flash', cue => cues.push(cue.text));
+  const unsubscribe = on('flash', (cue) => cues.push(cue.text));
   try {
     emit('sprint', 0);
     tickGuidance();
@@ -147,7 +151,7 @@ test('disabled tutorials flash the air supply guide once per run', () => {
   flashReset();
   G.time = 60;
   const cues = [];
-  const unsubscribe = on('flash', cue => cues.push(cue.text));
+  const unsubscribe = on('flash', (cue) => cues.push(cue.text));
   try {
     tickGuidance();
     tickGuidance();
@@ -180,7 +184,7 @@ test('disabled tutorials flash the door compass guide once', () => {
   tickGuidance();
   G.openLeaks = 0;
   const cues = [];
-  const unsubscribe = on('flash', cue => cues.push(cue.text));
+  const unsubscribe = on('flash', (cue) => cues.push(cue.text));
   try {
     tickGuidance();
     assert.deepEqual(cues, ['STOP TO REMEMBER THE WAY BACK TO THE EXIT']);

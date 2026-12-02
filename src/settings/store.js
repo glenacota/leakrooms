@@ -9,21 +9,35 @@ let motionPreference = null;
 let motionPreferenceListener = null;
 let motionPreferenceFactory = null;
 
-export function currentTerms(){ return DIFFICULTIES[SETTINGS.difficulty]; }
+export function currentTerms() {
+  return DIFFICULTIES[SETTINGS.difficulty];
+}
 
 /* Storage failures and partial saves must not prevent startup. Only valid
    fields from the saved data override fresh defaults. */
-export function loadSettings(){
+export function loadSettings() {
   shakeExplicit = false;
   SETTINGS = makeDefaultSettings();
   let savedJson = null;
-  try { savedJson = localStorage.getItem(SETTINGS_KEY); } catch(e){ return SETTINGS; }
+  try {
+    savedJson = localStorage.getItem(SETTINGS_KEY);
+  } catch (e) {
+    return SETTINGS;
+  }
   if (!savedJson) return SETTINGS;
   let savedSettings = null;
-  try { savedSettings = JSON.parse(savedJson); } catch(e){ return SETTINGS; }
-  if (!savedSettings || typeof savedSettings !== 'object' || Array.isArray(savedSettings)) return SETTINGS;
-  for (const k of Object.keys(SETTINGS_SCHEMA)){
-    if (Object.prototype.hasOwnProperty.call(savedSettings, k) && settingsValid(k, savedSettings[k])){
+  try {
+    savedSettings = JSON.parse(savedJson);
+  } catch (e) {
+    return SETTINGS;
+  }
+  if (!savedSettings || typeof savedSettings !== 'object' || Array.isArray(savedSettings))
+    return SETTINGS;
+  for (const k of Object.keys(SETTINGS_SCHEMA)) {
+    if (
+      Object.prototype.hasOwnProperty.call(savedSettings, k) &&
+      settingsValid(k, savedSettings[k])
+    ) {
       SETTINGS[k] = savedSettings[k];
       if (k === 'shake') shakeExplicit = true;
     }
@@ -31,17 +45,21 @@ export function loadSettings(){
   return SETTINGS;
 }
 
-export function saveSettings(){
+export function saveSettings() {
   const saved = { ...SETTINGS };
   if (!shakeExplicit) delete saved.shake;
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved)); return true; }
-  catch(e){ return false; }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved));
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 /* Resetting difficulty mid-floor would change the clock and repair time, so
    the pause screen keeps the current terms. */
-export function resetSettings(opts){
-  const difficulty = (opts && opts.keepTerms) ? SETTINGS.difficulty : null;
+export function resetSettings(opts) {
+  const difficulty = opts && opts.keepTerms ? SETTINGS.difficulty : null;
   shakeExplicit = false;
   SETTINGS = makeDefaultSettings();
   if (difficulty) SETTINGS.difficulty = difficulty;
@@ -49,7 +67,7 @@ export function resetSettings(opts){
   saveSettings();
 }
 
-export function setOption(key, value){
+export function setOption(key, value) {
   if (!settingsValid(key, value)) return false;
   if (key === 'shake') shakeExplicit = true;
   SETTINGS[key] = value;
@@ -58,18 +76,20 @@ export function setOption(key, value){
   return true;
 }
 
-function makeDefaultSettings(){
+function makeDefaultSettings() {
   bindMotionPreference();
   const defaults = Object.assign({}, SETTINGS_DEFAULTS);
   if (motionPreference?.matches) defaults.shake = 'off';
   return defaults;
 }
 
-function bindMotionPreference(){
-  const factory = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia : null;
+function bindMotionPreference() {
+  const factory =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia
+      : null;
   if (factory === motionPreferenceFactory) return;
-  if (motionPreference && motionPreferenceListener){
+  if (motionPreference && motionPreferenceListener) {
     if (typeof motionPreference.removeEventListener === 'function')
       motionPreference.removeEventListener('change', motionPreferenceListener);
     else if (typeof motionPreference.removeListener === 'function')

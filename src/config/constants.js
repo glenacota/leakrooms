@@ -56,7 +56,7 @@ export const LIFEFORM = Object.freeze({
   SEARCH_SPEED_TILES_PER_SECOND: 2.3,
   SIGHT_TILES: 8,
   SIGHT_DOT: 0.28,
-  SIGHT_AMBIENT: 0.30,
+  SIGHT_AMBIENT: 0.3,
 });
 
 export const RADAR = Object.freeze({
@@ -95,7 +95,7 @@ export const WATER = Object.freeze({
 
 export const ROOM_LIGHT = Object.freeze({
   DARK_LEVEL: 0.0,
-  SCOPE_FALLOFF: Object.freeze([1.0, 0.30, 0.08, 0.02, 0.01, 0.005]),
+  SCOPE_FALLOFF: Object.freeze([1.0, 0.3, 0.08, 0.02, 0.01, 0.005]),
   VIEW_FADE_NEAR_TILES: 13,
   VIEW_FADE_FAR_TILES: 31,
   MASK_TAU_SECONDS: 0.055,
@@ -106,7 +106,7 @@ export const ROOM_LIGHT = Object.freeze({
 export const VISION = Object.freeze({
   // 200 degrees leaves 80 degrees behind the facing direction.
   DEGREES: 200,
-  HALF_RADIANS: 200 * Math.PI / 360,
+  HALF_RADIANS: (200 * Math.PI) / 360,
   RAYS: 240,
   RANGE_TILES: 34,
   MID_TILE_FRACTION: 0.48,
@@ -124,13 +124,13 @@ export const RENDER = Object.freeze({
   SCALE_BAD_FRAMES: 45,
   SCALE_GOOD_FRAMES: 180,
   START_INDEX_HANDHELD: 0,
-  LIGHT_FADE_SECONDS: 0.30,
+  LIGHT_FADE_SECONDS: 0.3,
   LIGHT_FADE_STEPS: 10,
 });
 
 const NOISE_VALUES = Object.freeze({
-  WALK: 0.20,
-  WADE: 0.30,
+  WALK: 0.2,
+  WADE: 0.3,
   SPRINT: 0.7,
   REPAIR: 0.85,
   BUMP_SPRINT: 0.55,

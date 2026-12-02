@@ -20,19 +20,19 @@ import { livesHTML } from './hud.js';
 import { openBinder } from './binder.js';
 import { exitTraining, isTrainingFinished } from '../game/training.js';
 
-function setPauseText(id, text){
+function setPauseText(id, text) {
   const element = document.getElementById(id);
   if (element) element.textContent = text;
 }
 
-function setPauseMarkup(id, markup){
+function setPauseMarkup(id, markup) {
   const element = document.getElementById(id);
   if (element) element.innerHTML = markup;
 }
 
 // ESC or ENTER: pauses a running game, or resumes a paused one.
-export function togglePause(){
-  if (STATE === 'play'){
+export function togglePause() {
+  if (STATE === 'play') {
     /* transition() handles everything a state change needs: the screen, the
        HUD, held keys, and (through the 'state' event) the audio beds and the
        audio context. */
@@ -57,7 +57,7 @@ export function togglePause(){
     return;
   }
   if (STATE !== 'pause') return;
-  if (isTraining() && isTrainingFinished()){
+  if (isTraining() && isTrainingFinished()) {
     exitTraining();
     return;
   }
@@ -68,40 +68,51 @@ export function togglePause(){
 /* Builds the timeline rows: every finished floor attempt from runHistory,
    then the floor currently in progress. Each row shows floor, result,
    leaks sealed this floor, and air left. */
-function renderTimeline(){
+function renderTimeline() {
   const rows = [];
-  for (const floorAttempt of runHistory){
-    rows.push(renderTimelineRow({
-      floorNumber: floorAttempt.floor + 1,
-      wasSealed: !floorAttempt.died,
-      sealedLeaks: floorAttempt.sealed,
-      totalLeaks: floorAttempt.total,
-      secondsLeft: floorAttempt.clockLeft,
-      isCurrentFloor: false,
-    }));
+  for (const floorAttempt of runHistory) {
+    rows.push(
+      renderTimelineRow({
+        floorNumber: floorAttempt.floor + 1,
+        wasSealed: !floorAttempt.died,
+        sealedLeaks: floorAttempt.sealed,
+        totalLeaks: floorAttempt.total,
+        secondsLeft: floorAttempt.clockLeft,
+        isCurrentFloor: false,
+      })
+    );
   }
   /* The floor in progress is not in runHistory yet, so show it from G. */
-  if (G){
+  if (G) {
     const sealed = G.totalLeaks - G.openLeaks;
-    rows.push(renderTimelineRow({
-      floorNumber: G.floor + 1,
-      wasSealed: false,
-      sealedLeaks: sealed,
-      totalLeaks: G.totalLeaks,
-      secondsLeft: G.clock,
-      isCurrentFloor: true,
-    }));
+    rows.push(
+      renderTimelineRow({
+        floorNumber: G.floor + 1,
+        wasSealed: false,
+        sealedLeaks: sealed,
+        totalLeaks: G.totalLeaks,
+        secondsLeft: G.clock,
+        isCurrentFloor: true,
+      })
+    );
   }
   return rows.join('');
 }
 
-function renderTimelineRow({ floorNumber, wasSealed, sealedLeaks, totalLeaks, secondsLeft, isCurrentFloor }){
+function renderTimelineRow({
+  floorNumber,
+  wasSealed,
+  sealedLeaks,
+  totalLeaks,
+  secondsLeft,
+  isCurrentFloor,
+}) {
   let statusLabel = 'crew loss';
   let statusClass = 'bad';
-  if (isCurrentFloor){
+  if (isCurrentFloor) {
     statusLabel = 'now';
     statusClass = 'now';
-  } else if (wasSealed){
+  } else if (wasSealed) {
     statusLabel = 'sealed';
     statusClass = 'ok';
   }

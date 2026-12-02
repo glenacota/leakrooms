@@ -27,35 +27,38 @@ import { sustainedNoise } from './noise.js';
  * @returns {boolean} false when the door cycled. nextFloor() has already
  *   rebuilt the floor, so the frame must stop there.
  */
-export function tickDoor(doorState, dt){
+export function tickDoor(doorState, dt) {
   const p = doorState.plumber;
   const leakDone = !hasOpenLeaks(doorState);
-  let onExit=false;
-  if (leakDone){
-    for (const e of doorState.exitTiles){
+  let onExit = false;
+  if (leakDone) {
+    for (const e of doorState.exitTiles) {
       // 1.25 tiles: a door in a one-tile alcove is still reachable with the plumber's 0.33 collision radius, without needing pixel precision.
-      if (Math.hypot(e.x+0.5-p.x, e.y+0.5-p.y) < 1.25){ onExit=true; break; }
+      if (Math.hypot(e.x + 0.5 - p.x, e.y + 0.5 - p.y) < 1.25) {
+        onExit = true;
+        break;
+      }
     }
-    if (onExit){
-      if (doorState.descend===0){
+    if (onExit) {
+      if (doorState.descend === 0) {
         emit(EVENT.sfx, 'door', NOISE.DOOR);
         emit(EVENT.cameraShake, 'loud');
       }
       doorState.descend += dt;
       sustainedNoise(doorState, NOISE.DOOR, p.x, p.y, true);
-      if (doorState.descend>=DOOR.HOLD_SECONDS){
+      if (doorState.descend >= DOOR.HOLD_SECONDS) {
         emit(EVENT.cameraShake, 'door');
         emit(EVENT.doorCycled);
         return false;
       }
     } else {
-      doorState.descend = Math.max(0, doorState.descend - dt*2.5);
+      doorState.descend = Math.max(0, doorState.descend - dt * 2.5);
     }
-  } else if (doorState.descend > 0){
+  } else if (doorState.descend > 0) {
     /* Leaks still open: any cycle progress drains instead of holding, so you
        cannot sit in the doorway with the bar frozen waiting for something that
        has not happened. */
-    doorState.descend = Math.max(0, doorState.descend - dt*2.5);
+    doorState.descend = Math.max(0, doorState.descend - dt * 2.5);
   }
 
   /* The door leaf. Where it swings to depends on the state:
@@ -67,9 +70,11 @@ export function tickDoor(doorState, dt){
      the door only if the code above did not return first, which is correct: the
      floor is being torn down, not drawn once more. */
   const swing = leakDone
-    ? (onExit ? DOOR.AJAR_FRACTION + (1-DOOR.AJAR_FRACTION)*(doorState.descend/DOOR.HOLD_SECONDS) : DOOR.AJAR_FRACTION)
+    ? onExit
+      ? DOOR.AJAR_FRACTION + (1 - DOOR.AJAR_FRACTION) * (doorState.descend / DOOR.HOLD_SECONDS)
+      : DOOR.AJAR_FRACTION
     : 0;
   for (const e of doorState.exitTiles)
-    e.open += (swing - e.open) * Math.min(1, dt*DOOR.SWING_EASE_PER_SECOND);
+    e.open += (swing - e.open) * Math.min(1, dt * DOOR.SWING_EASE_PER_SECOND);
   return true;
 }

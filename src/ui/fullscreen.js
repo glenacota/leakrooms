@@ -18,17 +18,17 @@ import { togglePause } from './pause.js';
 
 /* The real browser pieces, read when asked so a missing global is never a
    ReferenceError. */
-export function realEnv(){
+export function realEnv() {
   return {
-    doc: typeof document  !== 'undefined' ? document  : undefined,
-    win: typeof window    !== 'undefined' ? window    : undefined,
+    doc: typeof document !== 'undefined' ? document : undefined,
+    win: typeof window !== 'undefined' ? window : undefined,
     nav: typeof navigator !== 'undefined' ? navigator : undefined,
   };
 }
 
-const documentElementOf = browserEnvironment =>
+const documentElementOf = (browserEnvironment) =>
   (browserEnvironment && browserEnvironment.doc && browserEnvironment.doc.documentElement) || null;
-const fullscreenRequestMethod = element =>
+const fullscreenRequestMethod = (element) =>
   element && (element.requestFullscreen || element.webkitRequestFullscreen);
 
 /* ---------- pure answers ---------- */
@@ -36,48 +36,77 @@ const fullscreenRequestMethod = element =>
 /* True if the page can ask for fullscreen: the browser says it is allowed AND
    the element has the method. Prefixed (webkit) names count. An iPhone has
    neither, which is the case this exists to tell apart. */
-export function fullscreenSupported(browserEnvironment){
+export function fullscreenSupported(browserEnvironment) {
   try {
     const doc = browserEnvironment && browserEnvironment.doc;
     if (!doc) return false;
     const enabled = !!(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
-    return enabled && typeof fullscreenRequestMethod(documentElementOf(browserEnvironment)) === 'function';
-  } catch { return false; }
+    return (
+      enabled &&
+      typeof fullscreenRequestMethod(documentElementOf(browserEnvironment)) === 'function'
+    );
+  } catch {
+    return false;
+  }
 }
 
-export function isFullscreen(browserEnvironment){
+export function isFullscreen(browserEnvironment) {
   try {
     const doc = browserEnvironment && browserEnvironment.doc;
     return !!(doc && (doc.fullscreenElement || doc.webkitFullscreenElement));
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /* Running from the home screen: already without browser bars. */
-export function isStandalone(browserEnvironment){
+export function isStandalone(browserEnvironment) {
   try {
-    if (browserEnvironment && browserEnvironment.nav && browserEnvironment.nav.standalone === true) return true;
+    if (browserEnvironment && browserEnvironment.nav && browserEnvironment.nav.standalone === true)
+      return true;
     const win = browserEnvironment && browserEnvironment.win;
-    if (win && typeof win.matchMedia === 'function'){
+    if (win && typeof win.matchMedia === 'function') {
       for (const mediaQuery of ['(display-mode: standalone)', '(display-mode: fullscreen)'])
         if (win.matchMedia(mediaQuery).matches) return true;
     }
-  } catch { /* unknown: not standalone */ }
+  } catch {
+    /* unknown: not standalone */
+  }
   return false;
 }
 
 /* Whether the first tap on the title should ask for fullscreen. Every
    condition has to hold; any one of them stops it. */
-export function shouldAutoEnter({ setting, touch, supported, active, standalone, exitedByUser, alreadyTried }){
-  return setting === 'auto' && !!touch && !!supported
-      && !active && !standalone && !exitedByUser && !alreadyTried;
+export function shouldAutoEnter({
+  setting,
+  touch,
+  supported,
+  active,
+  standalone,
+  exitedByUser,
+  alreadyTried,
+}) {
+  return (
+    setting === 'auto' &&
+    !!touch &&
+    !!supported &&
+    !active &&
+    !standalone &&
+    !exitedByUser &&
+    !alreadyTried
+  );
 }
 
 /* The tip about adding the game to the home screen. It is for the phones that
    cannot go fullscreen (iPhone), and only until it is dismissed or the game is
    already running from the home screen. */
-export function needsHomeScreenHint({ ua: userAgentString, standalone, supported, dismissed }){
-  return /iPhone|iPad|iPod/i.test(String(userAgentString || ''))
-    && !standalone && !supported && !dismissed;
+export function needsHomeScreenHint({ ua: userAgentString, standalone, supported, dismissed }) {
+  return (
+    /iPhone|iPad|iPod/i.test(String(userAgentString || '')) &&
+    !standalone &&
+    !supported &&
+    !dismissed
+  );
 }
 
 /* ---------- doing it ---------- */
@@ -85,32 +114,40 @@ export function needsHomeScreenHint({ ua: userAgentString, standalone, supported
 /* Asks for fullscreen. The request is made before the first await, so it runs
    inside the click that called this and keeps the user gesture. Resolves true
    if the browser agreed, false for every other outcome; never rejects. */
-export async function enterFullscreen(browserEnvironment){
+export async function enterFullscreen(browserEnvironment) {
   try {
     if (!fullscreenSupported(browserEnvironment)) return false;
     const documentElement = documentElementOf(browserEnvironment);
     await fullscreenRequestMethod(documentElement).call(documentElement);
     try {
-      const orientation = browserEnvironment.win
-        && browserEnvironment.win.screen
-        && browserEnvironment.win.screen.orientation;
-      if (orientation && typeof orientation.lock === 'function') await orientation.lock('landscape');
-    } catch { /* the lock is a bonus: desktops and some phones refuse it */ }
+      const orientation =
+        browserEnvironment.win &&
+        browserEnvironment.win.screen &&
+        browserEnvironment.win.screen.orientation;
+      if (orientation && typeof orientation.lock === 'function')
+        await orientation.lock('landscape');
+    } catch {
+      /* the lock is a bonus: desktops and some phones refuse it */
+    }
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
-export async function exitFullscreen(browserEnvironment){
+export async function exitFullscreen(browserEnvironment) {
   try {
     const doc = browserEnvironment && browserEnvironment.doc;
     const exitMethod = doc && (doc.exitFullscreen || doc.webkitExitFullscreen);
     if (typeof exitMethod !== 'function') return false;
     await exitMethod.call(doc);
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
-export function toggleFullscreen(browserEnvironment = realEnv()){
+export function toggleFullscreen(browserEnvironment = realEnv()) {
   return isFullscreen(browserEnvironment)
     ? exitFullscreen(browserEnvironment)
     : enterFullscreen(browserEnvironment);
@@ -123,20 +160,28 @@ export function toggleFullscreen(browserEnvironment = realEnv()){
 export const HINT_KEY = 'leakrooms.hint.v1';
 let hintGone = false;
 
-function storageFor(browserEnvironment){
-  return (browserEnvironment && browserEnvironment.win && browserEnvironment.win.localStorage)
-    || globalThis.localStorage;
+function storageFor(browserEnvironment) {
+  return (
+    (browserEnvironment && browserEnvironment.win && browserEnvironment.win.localStorage) ||
+    globalThis.localStorage
+  );
 }
-export function hintDismissed(browserEnvironment = realEnv()){
+export function hintDismissed(browserEnvironment = realEnv()) {
   if (hintGone) return true;
   try {
     const raw = storageFor(browserEnvironment).getItem(HINT_KEY);
     return !!raw && JSON.parse(raw).homeScreen === true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
-export function dismissHint(browserEnvironment = realEnv()){
+export function dismissHint(browserEnvironment = realEnv()) {
   hintGone = true;
-  try { storageFor(browserEnvironment).setItem(HINT_KEY, JSON.stringify({ homeScreen: true })); } catch { /* memory only */ }
+  try {
+    storageFor(browserEnvironment).setItem(HINT_KEY, JSON.stringify({ homeScreen: true }));
+  } catch {
+    /* memory only */
+  }
   if (activeFullscreenBindings) activeFullscreenBindings.syncHomeScreenHint();
 }
 
@@ -147,7 +192,7 @@ let activeFullscreenBindings = null;
 /* Called once from boot(). `dependencies` is for tests: the state, the pause call and
    the setting come from the game unless a test hands in others. Returns the
    handlers it attached so a test can drive them. */
-export function initFullscreen(browserEnvironment = realEnv(), dependencies = {}){
+export function initFullscreen(browserEnvironment = realEnv(), dependencies = {}) {
   const doc = browserEnvironment && browserEnvironment.doc;
   const getState = dependencies.getState || (() => STATE);
   const pause = dependencies.pause || togglePause;
@@ -158,17 +203,20 @@ export function initFullscreen(browserEnvironment = realEnv(), dependencies = {}
     return !!(root && root.dataset && root.dataset.input === 'touch');
   };
   const autoFullscreenAttempts = { exitedByUser: false, alreadyTried: false };
-  const getElementById = id => (doc && doc.getElementById ? doc.getElementById(id) : null);
+  const getElementById = (id) => (doc && doc.getElementById ? doc.getElementById(id) : null);
 
   const syncFullscreenState = () => {
     const fullscreenState = !fullscreenSupported(browserEnvironment)
       ? 'unsupported'
-      : (isFullscreen(browserEnvironment) ? 'on' : 'off');
+      : isFullscreen(browserEnvironment)
+        ? 'on'
+        : 'off';
     const root = documentRoot();
     if (root && root.dataset) root.dataset.fs = fullscreenState;
     const fullscreenButton = getElementById('btn-fullscreen');
     if (fullscreenButton)
-      fullscreenButton.textContent = fullscreenState === 'on' ? 'EXIT FULLSCREEN' : 'ENTER FULLSCREEN';
+      fullscreenButton.textContent =
+        fullscreenState === 'on' ? 'EXIT FULLSCREEN' : 'ENTER FULLSCREEN';
     return fullscreenState;
   };
 
@@ -188,8 +236,11 @@ export function initFullscreen(browserEnvironment = realEnv(), dependencies = {}
      next to the one in buttons.js that advances the screens. */
   const onScreenClick = () => {
     const canAutoEnter = shouldAutoEnter({
-      setting: getSetting(), touch: isTouchInput(), supported: fullscreenSupported(browserEnvironment),
-      active: isFullscreen(browserEnvironment), standalone: isStandalone(browserEnvironment),
+      setting: getSetting(),
+      touch: isTouchInput(),
+      supported: fullscreenSupported(browserEnvironment),
+      active: isFullscreen(browserEnvironment),
+      standalone: isStandalone(browserEnvironment),
       ...autoFullscreenAttempts,
     });
     if (!canAutoEnter) return false;
@@ -207,11 +258,11 @@ export function initFullscreen(browserEnvironment = realEnv(), dependencies = {}
     if (getState() === 'play') pause();
   };
 
-  if (doc && doc.addEventListener){
+  if (doc && doc.addEventListener) {
     doc.addEventListener('fullscreenchange', onChange);
     doc.addEventListener('webkitfullscreenchange', onChange);
   }
-  for (const id of ['screen-splash', 'screen-binder']){
+  for (const id of ['screen-splash', 'screen-binder']) {
     const screen = getElementById(id);
     if (screen && screen.addEventListener) screen.addEventListener('click', onScreenClick);
   }

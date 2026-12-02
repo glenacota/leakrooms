@@ -21,17 +21,17 @@ let cache = null;
 // easy and hard both use the compact single-room floor; only hard adds lifeforms.
 let floorMode = null;
 
-const keyOf = (seed, floorNum)=> `${seed}:${floorNum}${floorMode ? ':'+floorMode : ''}`;
+const keyOf = (seed, floorNum) => `${seed}:${floorNum}${floorMode ? ':' + floorMode : ''}`;
 
-export function applyFloorMode(mode){
+export function applyFloorMode(mode) {
   floorMode = mode;
 }
 
-export function getFloorMode(){
+export function getFloorMode() {
   return floorMode;
 }
 
-export function isEasyFloor(){
+export function isEasyFloor() {
   return floorMode === 'easy';
 }
 
@@ -41,7 +41,7 @@ export function isEasyFloor(){
  * @param {object} level - a generated level, from any generator.
  * @returns {object} the level with lightArr, regionOf, regionAdj and regionCount.
  */
-function withDerivedFields(level){
+function withDerivedFields(level) {
   const { regionOf, regionAdj, regionCount } = labelRegions(level);
   const lightArr = computeLightArr(level, makeLos(level.grid));
   return { ...level, lightArr, regionOf, regionAdj, regionCount };
@@ -54,14 +54,14 @@ function withDerivedFields(level){
  * @param {number} floorNum - 0-based floor index.
  * @returns {object} the level with its light array and region map.
  */
-export function getStaticLevel(seed, floorNum){
+export function getStaticLevel(seed, floorNum) {
   const key = keyOf(seed, floorNum);
   if (cache && cacheKey === key) return cache;
 
   cacheKey = key;
   cache = null;
 
-  const rng = mulberry32(seed + floorNum*7919);
+  const rng = mulberry32(seed + floorNum * 7919);
   const level = floorMode ? genCompactFloor(rng, floorNum, floorMode) : genLevel(rng, floorNum);
 
   cache = withDerivedFields(level);
@@ -76,7 +76,7 @@ export function getStaticLevel(seed, floorNum){
  * @param {number} seed - the run seed.
  * @param {{headstartSec?: number}} [opts] - flood head start override; training uses a shorter one.
  */
-export function buildFloorState(level, floorNum, seed, opts = {}){
+export function buildFloorState(level, floorNum, seed, opts = {}) {
   setFloorState(createGameState(level, floorNum, seed));
 
   scopeRoomLight(G, G.plumber, G.radar, true);
@@ -92,7 +92,7 @@ export function buildFloorState(level, floorNum, seed, opts = {}){
  * @param {number} floorNum - 0-based floor index; picks the row in LEVELS.
  * @param {number} seed - the run seed.
  */
-export function buildFloor(floorNum, seed){
+export function buildFloor(floorNum, seed) {
   const level = getStaticLevel(seed, floorNum);
   emit(EVENT.floorPreparing, keyOf(seed, floorNum), level);
   buildFloorState(level, floorNum, seed);
@@ -105,7 +105,7 @@ export function buildFloor(floorNum, seed){
  *
  * @returns {object} the static training level, so the controller can read sleeperSpot.
  */
-export function buildTrainingFloor(){
+export function buildTrainingFloor() {
   const level = withDerivedFields(genTrainingFloor());
   emit(EVENT.floorPreparing, 'training', level);
   buildFloorState(level, 0, TRAINING.SEED, { headstartSec: TRAINING.HEADSTART_SECONDS });

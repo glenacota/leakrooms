@@ -14,22 +14,27 @@ const { A, G } = await loadGame();
 /* The harness has no <html>, and no window size. The touch layer reads both. */
 document.documentElement = { dataset: {} };
 window.innerWidth = 1000;
-window.innerHeight = 600;                // radius is capped at 100 px
+window.innerHeight = 600; // radius is capped at 100 px
 
 const layer = document.getElementById('touch');
 const ring = document.getElementById('touch-ring');
 const fire = (type, ev) => layer._fire(type, ev);
 
-const button = name => ({ dataset: { touch: name }, classList: { add(){}, remove(){} } });
+const button = (name) => ({ dataset: { touch: name }, classList: { add() {}, remove() {} } });
 const ev = (id, x, y, extra = {}) => ({
-  pointerId: id, pointerType: 'touch', clientX: x, clientY: y,
-  target: layer, preventDefault(){}, ...extra,
+  pointerId: id,
+  pointerType: 'touch',
+  clientX: x,
+  clientY: y,
+  target: layer,
+  preventDefault() {},
+  ...extra,
 });
 const mode = () => document.documentElement.dataset.input;
 const zero = () => pad.x === 0 && pad.y === 0 && pad.sprint === false;
 
 /* A run in progress, in touch mode, with nobody touching anything. */
-function startTouchRun(){
+function startTouchRun() {
   A.buildFloor(0, 4242);
   emit('input:mode', 'touch');
   transition('play');
@@ -116,11 +121,11 @@ test('[TOUCH] a second finger on the stick half is ignored', () => {
   startTouchRun();
   fire('pointerdown', ev(1, 200, 300));
   fire('pointerdown', ev(2, 100, 100));
-  fire('pointermove', ev(2, 160, 100));         // would be +x from finger 2
+  fire('pointermove', ev(2, 160, 100)); // would be +x from finger 2
   assert.ok(zero(), 'the second finger moved the stick');
   fire('pointermove', ev(1, 200, 300 + 40));
   assert.ok(pad.y > 0 && pad.x === 0, 'the first finger stopped driving the stick');
-  fire('pointerup', ev(2, 160, 100));            // the stranger lifting changes nothing
+  fire('pointerup', ev(2, 160, 100)); // the stranger lifting changes nothing
   assert.ok(pad.y > 0);
   fire('pointerup', ev(1, 200, 340));
   assert.ok(zero());
@@ -152,7 +157,8 @@ test('[TOUCH] a button press does not disturb the stick, and the stick works aft
 
 test('[TOUCH] the radar button toggles G.radar through toggleRadar', () => {
   startTouchRun();
-  G.batt = 100; G.radar = false;
+  G.batt = 100;
+  G.radar = false;
   fire('pointerdown', ev(1, 900, 500, { target: button('radar') }));
   assert.equal(G.radar, true);
   fire('pointerup', ev(1, 900, 500));
@@ -196,14 +202,14 @@ test('[TOUCH] the layer is hidden outside play and the pad is zeroed on the way 
 test('[TOUCH] a keydown flips the mode back to keyboard and keeps the key', () => {
   startTouchRun();
   assert.equal(mode(), 'touch');
-  global.window._h.keydown({ key: 'w', code: 'KeyW', preventDefault(){} });
+  global.window._h.keydown({ key: 'w', code: 'KeyW', preventDefault() {} });
   assert.equal(mode(), 'kbm');
   assert.equal(layer.hidden, true);
   assert.equal(keys['w'], true, 'the key that switched modes was lost');
   keys['w'] = false;
 
   // A touch brings it back.
-  fire('pointerdown', ev(1, 200, 300));       // layer hidden: this one only switches mode
+  fire('pointerdown', ev(1, 200, 300)); // layer hidden: this one only switches mode
   assert.equal(mode(), 'touch');
   assert.equal(layer.hidden, false);
 });
@@ -237,7 +243,11 @@ test('[TOUCH] gesturestart is prevented in touch mode and not in kbm mode', () =
   const trigger = (next) => {
     let prevented = false;
     emit('input:mode', next);
-    captured({ preventDefault(){ prevented = true; } });
+    captured({
+      preventDefault() {
+        prevented = true;
+      },
+    });
     return prevented;
   };
 
@@ -247,7 +257,11 @@ test('[TOUCH] gesturestart is prevented in touch mode and not in kbm mode', () =
 
 test('[TOUCH] the long-press menu is blocked on the layer', () => {
   let blocked = false;
-  fire('contextmenu', { preventDefault(){ blocked = true; } });
+  fire('contextmenu', {
+    preventDefault() {
+      blocked = true;
+    },
+  });
   assert.equal(blocked, true);
 });
 
@@ -285,24 +299,42 @@ test('[TOUCH] portrait shows the rotate card, pauses the run once, and rotating 
   // The card and its media query ship.
   assert.ok(/id="rotate"/.test(readHtml()), 'no #rotate card in the markup');
   const css = fs.readFileSync(new URL('../../css/touch.css', import.meta.url), 'utf8');
-  assert.ok(/@media\s*\(orientation:\s*portrait\)\s*and\s*\(pointer:\s*coarse\)\s*\{\s*#rotate\s*\{\s*display:\s*flex/.test(css),
-    'the card is not shown by a portrait + coarse query');
-  assert.ok(/#rotate\s*\{[^}]*z-index:\s*var\(--z-rotate\)/.test(css), 'the card is not above the screens');
+  assert.ok(
+    /@media\s*\(orientation:\s*portrait\)\s*and\s*\(pointer:\s*coarse\)\s*\{\s*#rotate\s*\{\s*display:\s*flex/.test(
+      css
+    ),
+    'the card is not shown by a portrait + coarse query'
+  );
+  assert.ok(
+    /#rotate\s*\{[^}]*z-index:\s*var\(--z-rotate\)/.test(css),
+    'the card is not above the screens'
+  );
 
-  const mq = { matches: false, fns: [], addEventListener(t, f){ this.fns.push(f); },
-    set(v){ this.matches = v; for (const f of this.fns) f({ matches: v }); } };
+  const mq = {
+    matches: false,
+    fns: [],
+    addEventListener(t, f) {
+      this.fns.push(f);
+    },
+    set(v) {
+      this.matches = v;
+      for (const f of this.fns) f({ matches: v });
+    },
+  };
   bindRotate(mq);
   assert.equal(mq.fns.length, 1);
 
   startTouchRun();
   let changes = 0;
-  const off = on('state', () => { changes++; });
-  mq.set(true);                          // turned upright
+  const off = on('state', () => {
+    changes++;
+  });
+  mq.set(true); // turned upright
   assert.equal(A.STATE, 'pause');
   assert.equal(changes, 1, 'the run was not paused exactly once');
-  mq.set(true);                          // a second event while upright must not toggle again
+  mq.set(true); // a second event while upright must not toggle again
   assert.equal(A.STATE, 'pause');
-  mq.set(false);                         // turned back sideways
+  mq.set(false); // turned back sideways
   assert.equal(A.STATE, 'pause', 'rotating back resumed the run on its own');
   assert.equal(changes, 1);
   off();
@@ -312,21 +344,34 @@ test('[TOUCH] portrait shows the rotate card, pauses the run once, and rotating 
   mq.set(true);
   assert.equal(A.STATE, 'splash');
   // A query list that cannot listen is ignored, not an error.
-  assert.doesNotThrow(() => { bindRotate(null); bindRotate({}); });
+  assert.doesNotThrow(() => {
+    bindRotate(null);
+    bindRotate({});
+  });
 });
 
 /* ============ SPRINT PUSH ============
    The radius is 100 px here. */
-ring.style.setProperty = (k, v) => { ring.style[k] = v; };
+ring.style.setProperty = (k, v) => {
+  ring.style[k] = v;
+};
 const push = (id, frac) => fire('pointermove', ev(id, 200 + 100 * frac, 300));
 
-function withPreset(name, fn){
+function withPreset(name, fn) {
   A.setOption('sprintPush', name);
-  try { fn(); } finally { A.setOption('sprintPush', 'normal'); }
+  try {
+    fn();
+  } finally {
+    A.setOption('sprintPush', 'normal');
+  }
 }
 
 test('[SPRINT PUSH] a 0.79 push does not sprint on any preset', () => {
-  for (const [name, want] of [['light', false], ['normal', false], ['firm', false]]){
+  for (const [name, want] of [
+    ['light', false],
+    ['normal', false],
+    ['firm', false],
+  ]) {
     withPreset(name, () => {
       startTouchRun();
       fire('pointerdown', ev(1, 200, 300));
@@ -343,18 +388,26 @@ test('[SPRINT PUSH] preset thresholds use 0.80 light, 0.90 normal, and 1.00 firm
   withPreset('firm', () => {
     startTouchRun();
     fire('pointerdown', ev(1, 200, 300));
-    push(1, 0.98); assert.equal(pad.sprint, false);
-    push(1, 1.0); assert.equal(pad.sprint, true);
-    push(1, 0.92); assert.equal(pad.sprint, true, 'latch holds above 0.91');
-    push(1, 0.91); assert.equal(pad.sprint, false, 'latch drops below 0.92');
+    push(1, 0.98);
+    assert.equal(pad.sprint, false);
+    push(1, 1.0);
+    assert.equal(pad.sprint, true);
+    push(1, 0.92);
+    assert.equal(pad.sprint, true, 'latch holds above 0.91');
+    push(1, 0.91);
+    assert.equal(pad.sprint, false, 'latch drops below 0.92');
     fire('pointerup', ev(1, 200, 300));
   });
   startTouchRun();
   fire('pointerdown', ev(1, 200, 300));
-  push(1, 0.89); assert.equal(pad.sprint, false);
-  push(1, 0.90); assert.equal(pad.sprint, true);
-  push(1, 0.88); assert.equal(pad.sprint, true);
-  push(1, 0.81); assert.equal(pad.sprint, false);
+  push(1, 0.89);
+  assert.equal(pad.sprint, false);
+  push(1, 0.9);
+  assert.equal(pad.sprint, true);
+  push(1, 0.88);
+  assert.equal(pad.sprint, true);
+  push(1, 0.81);
+  assert.equal(pad.sprint, false);
   fire('pointerup', ev(1, 200, 300));
 });
 
@@ -365,10 +418,10 @@ test('[SPRINT PUSH] a change mid-drag takes effect on the next move', () => {
   assert.equal(pad.sprint, false);
   A.setOption('sprintPush', 'light');
   assert.equal(pad.sprint, false, 'the change must wait for the next move');
-  push(1, 0.80);
+  push(1, 0.8);
   assert.equal(pad.sprint, true);
   A.setOption('sprintPush', 'firm');
-  push(1, 0.80);
+  push(1, 0.8);
   assert.equal(pad.sprint, false, 'firm: 0.80 is below its off line');
   fire('pointerup', ev(1, 200, 300));
   A.setOption('sprintPush', 'normal');
@@ -376,7 +429,11 @@ test('[SPRINT PUSH] a change mid-drag takes effect on the next move', () => {
 
 test('[SPRINT PUSH] --sprint-at is set when the ring appears and on settings:changed', () => {
   startTouchRun();
-  for (const [name, on] of [['light', 0.80], ['normal', 0.90], ['firm', 1.00]]){
+  for (const [name, on] of [
+    ['light', 0.8],
+    ['normal', 0.9],
+    ['firm', 1.0],
+  ]) {
     A.setOption('sprintPush', name);
     fire('pointerdown', ev(1, 200, 300));
     assert.equal(Number(ring.style['--sprint-at']), on, `${name} on appear`);
@@ -385,20 +442,29 @@ test('[SPRINT PUSH] --sprint-at is set when the ring appears and on settings:cha
   // While a finger is down the marker follows the setting.
   fire('pointerdown', ev(1, 200, 300));
   A.setOption('sprintPush', 'light');
-  assert.equal(Number(ring.style['--sprint-at']), 0.80);
+  assert.equal(Number(ring.style['--sprint-at']), 0.8);
   emit('settings:changed', '*');
-  assert.equal(Number(ring.style['--sprint-at']), 0.80);
+  assert.equal(Number(ring.style['--sprint-at']), 0.8);
   A.setOption('sprintPush', 'firm');
-  assert.equal(Number(ring.style['--sprint-at']), 1.00);
+  assert.equal(Number(ring.style['--sprint-at']), 1.0);
   fire('pointerup', ev(1, 200, 300));
   A.setOption('sprintPush', 'normal');
 });
 
 test('[SPRINT PUSH] the stylesheet draws the dashed circle and the solid one', () => {
   const css = fs.readFileSync(new URL('../../css/touch.css', import.meta.url), 'utf8');
-  assert.ok(/#touch-ring::after\s*\{[^}]*var\(--sprint-at/.test(css), 'no circle sized by --sprint-at');
-  assert.ok(/dashed/.test(css.match(/#touch-ring::after\s*\{[^}]*\}/)[0]), 'the circle is not dashed');
-  assert.ok(/#touch-ring\.sprinting::after\s*\{[^}]*solid/.test(css), 'no solid circle while sprinting');
+  assert.ok(
+    /#touch-ring::after\s*\{[^}]*var\(--sprint-at/.test(css),
+    'no circle sized by --sprint-at'
+  );
+  assert.ok(
+    /dashed/.test(css.match(/#touch-ring::after\s*\{[^}]*\}/)[0]),
+    'the circle is not dashed'
+  );
+  assert.ok(
+    /#touch-ring\.sprinting::after\s*\{[^}]*solid/.test(css),
+    'no solid circle while sprinting'
+  );
 });
 
 test('[SPRINT PUSH] pad.sprint makes the SPRINT_SPEED noise entry for every preset', () => {
@@ -406,26 +472,43 @@ test('[SPRINT PUSH] pad.sprint makes the SPRINT_SPEED noise entry for every pres
   A.buildFloor(0, 4242);
   let spot = null;
   for (let ty = 6; ty < W - 6 && !spot; ty++)
-    for (let tx = 6; tx < W - 6 && !spot; tx++){
+    for (let tx = 6; tx < W - 6 && !spot; tx++) {
       let ok = true;
       for (let j = -3; j <= 3 && ok; j++)
-        for (let i = -3; i <= 3; i++) if (G.grid[(ty + j) * W + tx + i] !== 1){ ok = false; break; }
+        for (let i = -3; i <= 3; i++)
+          if (G.grid[(ty + j) * W + tx + i] !== 1) {
+            ok = false;
+            break;
+          }
       if (ok) spot = [tx + 0.5, ty + 0.5];
     }
   assert.ok(spot, 'no open patch');
   const peaks = [];
-  for (const name of ['light', 'normal', 'firm']){
+  for (const name of ['light', 'normal', 'firm']) {
     A.setOption('sprintPush', name);
-    G.plumber.x = spot[0]; G.plumber.y = spot[1]; G.plumber.stepT = 0; G.selfNoise = 0;
-    pad.x = 1; pad.y = 0; pad.sprint = true;
+    G.plumber.x = spot[0];
+    G.plumber.y = spot[1];
+    G.plumber.stepT = 0;
+    G.selfNoise = 0;
+    pad.x = 1;
+    pad.y = 0;
+    pad.sprint = true;
     let peak = 0;
-    for (let i = 0; i < 15; i++){ A.tickMovement(1 / 60); peak = Math.max(peak, G.selfNoise); }
-    pad.x = 0; pad.sprint = false;
+    for (let i = 0; i < 15; i++) {
+      A.tickMovement(1 / 60);
+      peak = Math.max(peak, G.selfNoise);
+    }
+    pad.x = 0;
+    pad.sprint = false;
     assert.ok(peak >= NOISE.SPRINT - 1e-9, `${name}: peak ${peak}, want ${NOISE.SPRINT}`);
-    assert.ok(Math.abs((G.plumber.x - spot[0]) - 15 * MOVEMENT.SPRINT_SPEED_TILES_PER_SECOND / 60) < 1e-9, `${name}: speed changed`);
+    assert.ok(
+      Math.abs(G.plumber.x - spot[0] - (15 * MOVEMENT.SPRINT_SPEED_TILES_PER_SECOND) / 60) < 1e-9,
+      `${name}: speed changed`
+    );
     peaks.push(peak);
   }
-  assert.equal(peaks[0], peaks[1]); assert.equal(peaks[1], peaks[2]);
+  assert.equal(peaks[0], peaks[1]);
+  assert.equal(peaks[1], peaks[2]);
   A.setOption('sprintPush', 'normal');
 });
 
@@ -433,23 +516,41 @@ test('[SPRINT PUSH] pad.sprint makes the SPRINT_SPEED noise entry for every pres
    It must act on click and never on pointerdown: the browser only allows
    fullscreen from a finished tap. The harness document has no fullscreen, so
    this gives it a fake root for the length of each test. */
-function withFakeFullscreen(fn){
-  const saved = { root: document.documentElement, en: document.fullscreenEnabled, el: document.fullscreenElement };
+function withFakeFullscreen(fn) {
+  const saved = {
+    root: document.documentElement,
+    en: document.fullscreenEnabled,
+    el: document.fullscreenElement,
+  };
   const calls = { request: 0, exit: 0 };
-  const root = { dataset: { input: 'touch' }, requestFullscreen(){ calls.request++; document.fullscreenElement = root; return Promise.resolve(); } };
+  const root = {
+    dataset: { input: 'touch' },
+    requestFullscreen() {
+      calls.request++;
+      document.fullscreenElement = root;
+      return Promise.resolve();
+    },
+  };
   document.documentElement = root;
   document.fullscreenEnabled = true;
   document.fullscreenElement = null;
-  document.exitFullscreen = () => { calls.exit++; document.fullscreenElement = null; return Promise.resolve(); };
-  try { return fn(calls); }
-  finally {
-    document.documentElement = saved.root; document.fullscreenEnabled = saved.en;
-    document.fullscreenElement = saved.el; delete document.exitFullscreen;
+  document.exitFullscreen = () => {
+    calls.exit++;
+    document.fullscreenElement = null;
+    return Promise.resolve();
+  };
+  try {
+    return fn(calls);
+  } finally {
+    document.documentElement = saved.root;
+    document.fullscreenEnabled = saved.en;
+    document.fullscreenElement = saved.el;
+    delete document.exitFullscreen;
   }
 }
 
 test('[TOUCH] the fullscreen glyph does nothing on pointerdown and acts once on click', () => {
-  withFakeFullscreen(calls => {
+  withFakeFullscreen((calls) => {
     startTouchRun();
     const glyph = button('fullscreen');
     fire('pointerdown', ev(5, 900, 40, { target: glyph }));
@@ -457,15 +558,15 @@ test('[TOUCH] the fullscreen glyph does nothing on pointerdown and acts once on 
     assert.equal(calls.request, 0, 'fullscreen was requested from a pointer event');
     fire('click', { target: glyph });
     assert.equal(calls.request, 1);
-    fire('click', { target: glyph });                    // now fullscreen: the glyph toggles out
+    fire('click', { target: glyph }); // now fullscreen: the glyph toggles out
     assert.equal(calls.exit, 1);
   });
 });
 
 test('[TOUCH] the glyph never becomes the stick, and a click elsewhere does not toggle', () => {
-  withFakeFullscreen(calls => {
+  withFakeFullscreen((calls) => {
     startTouchRun();
-    fire('pointerdown', ev(6, 100, 40, { target: button('fullscreen') }));   // on the stick half
+    fire('pointerdown', ev(6, 100, 40, { target: button('fullscreen') })); // on the stick half
     fire('pointermove', ev(6, 166, 40));
     assert.ok(zero(), 'the glyph finger drove the stick');
     assert.equal(ring.hidden, true);
@@ -477,9 +578,16 @@ test('[TOUCH] the glyph never becomes the stick, and a click elsewhere does not 
 
 test('[TOUCH] the glyph is a data-touch button in #touch and its click is not pointerdown', () => {
   const html = readHtml();
-  assert.ok(/<div id="touch"[\s\S]*data-touch="fullscreen"[\s\S]*<\/div>\s*<!-- =+ SCREENS/.test(html), 'glyph is not inside #touch');
+  assert.ok(
+    /<div id="touch"[\s\S]*data-touch="fullscreen"[\s\S]*<\/div>\s*<!-- =+ SCREENS/.test(html),
+    'glyph is not inside #touch'
+  );
   const css = fs.readFileSync(new URL('../../css/touch.css', import.meta.url), 'utf8');
-  assert.ok(/\[data-fs=unsupported\] #btn-fullscreen,[\s\S]*\[data-fs=on\] \[data-touch=fullscreen\]\s*\{\s*display:none/.test(css));
+  assert.ok(
+    /\[data-fs=unsupported\] #btn-fullscreen,[\s\S]*\[data-fs=on\] \[data-touch=fullscreen\]\s*\{\s*display:none/.test(
+      css
+    )
+  );
   const src = fs.readFileSync(new URL('../../src/ui/touch.js', import.meta.url), 'utf8');
   assert.ok(/layer\.addEventListener\('click'/.test(src));
 });

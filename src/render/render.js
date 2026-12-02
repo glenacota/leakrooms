@@ -30,7 +30,7 @@ export { cam } from './frame.js';
  *
  * @param {number} t - the browser's frame timestamp in milliseconds.
  */
-export function render(t){
+export function render(t) {
   if (!G) return;
   syncSurfaces(G);
 
@@ -45,16 +45,16 @@ export function render(t){
   catchFx(t);
 }
 
-function clearFrame(){
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.globalAlpha=1;
-  ctx.globalCompositeOperation='source-over';
-  ctx.fillStyle='#000';
-  ctx.fillRect(0,0,cvs.width,cvs.height);
+function clearFrame() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, cvs.width, cvs.height);
 }
 
-function drawWorld(rc){
-  ctx.setTransform(SCALE,0,0,SCALE,0,0);
+function drawWorld(rc) {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.save();
   ctx.translate(rc.tx, rc.ty);
 
@@ -66,19 +66,19 @@ function drawWorld(rc){
   ctx.restore();
 }
 
-function drawLightingAndLeaks(rc){
+function drawLightingAndLeaks(rc) {
   lighting(rc);
   leaks(rc);
 }
 
-function applyPostProcessing(rc){
+function applyPostProcessing(rc) {
   post(rc);
 }
 
-function drawReadableCues(rc, t){
+function drawReadableCues(rc, t) {
   repairRing(rc);
   ctx.save();
-  ctx.setTransform(SCALE,0,0,SCALE,0,0);
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.translate(rc.tx, rc.ty);
   for (const e of G.exitTiles) doorCrank(e, t);
   ctx.restore();
@@ -86,4 +86,3 @@ function drawReadableCues(rc, t){
   diegetic(rc);
   doorCompass(rc);
 }
-

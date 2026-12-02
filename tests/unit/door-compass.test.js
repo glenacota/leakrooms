@@ -11,24 +11,27 @@ const render = A.render;
    the recorded text calls of the last frame. The cue fades in and out, so a
    few frames are drawn first. */
 let clock = 1000;
-function drawFor(durationMs, stepMs = 100){
+function drawFor(durationMs, stepMs = 100) {
   const frames = Math.ceil(durationMs / stepMs);
-  for (let i = 0; i < frames; i++){
+  for (let i = 0; i < frames; i++) {
     calls.list.length = 0;
     clock += stepMs;
     render(clock);
   }
 }
-function draw(){
+function draw() {
   drawFor(800);
 }
-const compassShown = () => calls.list.some(c => c[0] === 'fillText' && String(c[1]).startsWith('DOOR'));
+const compassShown = () =>
+  calls.list.some((c) => c[0] === 'fillText' && String(c[1]).startsWith('DOOR'));
 
-function setup(){
+function setup() {
   buildFloor(0, 1234);
   const e = G.exitTiles[0];
-  G.plumber.x = 10.5; G.plumber.y = 10.5;
-  G.plumber.px = 10.5; G.plumber.py = 10.5;
+  G.plumber.x = 10.5;
+  G.plumber.y = 10.5;
+  G.plumber.px = 10.5;
+  G.plumber.py = 10.5;
   G.plumber.moving = false;
   G.radar = false;
   G.openLeaks = 1;
@@ -68,8 +71,10 @@ test('the door compass is hidden while the plumber is moving, even with leaks se
 test('the door compass goes once the plumber reaches the door', () => {
   const e = setup();
   G.openLeaks = 0;
-  G.plumber.x = e.x + 0.5; G.plumber.y = e.y + 0.5;
-  G.plumber.px = G.plumber.x; G.plumber.py = G.plumber.y;
+  G.plumber.x = e.x + 0.5;
+  G.plumber.y = e.y + 0.5;
+  G.plumber.px = G.plumber.x;
+  G.plumber.py = G.plumber.y;
   drawFor(3200);
   assert.equal(compassShown(), false);
 });
@@ -77,5 +82,5 @@ test('the door compass goes once the plumber reaches the door', () => {
 test('the door compass draws nothing and leaves no transform behind when hidden', () => {
   setup();
   drawFor(3200);
-  assert.ok(!calls.list.some(c => c[0] === 'fillText' && String(c[1]).startsWith('DOOR')));
+  assert.ok(!calls.list.some((c) => c[0] === 'fillText' && String(c[1]).startsWith('DOOR')));
 });

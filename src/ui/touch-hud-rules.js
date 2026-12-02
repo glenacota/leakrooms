@@ -10,11 +10,11 @@ import { BATTERY, NOISE } from '../config/constants.js';
 
 /* The tunables, in one place. Times are milliseconds. */
 export const HUD_RULES = {
-  HOLD_MS: 2500,          // the panel stays up this long after the LAST trigger
-  NOISE_FRAC: 0.5,        // your own noise at this share of NOISE.LOUD brings the panel back (a wet step does, a dry one does not)
-  CLOCK_S: 30,            // the clock at or below this: the same moment the 30 second warning fires
-  FLOOR_START_MS: 3000,   // a new floor shows the panel this long, whatever else is going on
-  LIFE_LOST_HOLD_MS: 4000,// a lost life is worth a longer look
+  HOLD_MS: 2500, // the panel stays up this long after the LAST trigger
+  NOISE_FRAC: 0.5, // your own noise at this share of NOISE.LOUD brings the panel back (a wet step does, a dry one does not)
+  CLOCK_S: 30, // the clock at or below this: the same moment the 30 second warning fires
+  FLOOR_START_MS: 3000, // a new floor shows the panel this long, whatever else is going on
+  LIFE_LOST_HOLD_MS: 4000, // a lost life is worth a longer look
 };
 
 /* How long each trigger keeps the panel up AFTER it stops being true. Floor
@@ -36,9 +36,9 @@ const TAIL = {
  * @param {number} livesLeft - lives in the run
  * @param {number} nowMs - the caller's clock
  */
-export function buildHudSnap(floorState, livesLeft, nowMs){
+export function buildHudSnap(floorState, livesLeft, nowMs) {
   let repairProgress = 0;
-  for (const leak of floorState.leaks){
+  for (const leak of floorState.leaks) {
     if (!leak.fixed && leak.repair > repairProgress) repairProgress = leak.repair;
   }
   return {
@@ -53,7 +53,7 @@ export function buildHudSnap(floorState, livesLeft, nowMs){
     lives: livesLeft,
     repairProgress,
     // The floor's own clock counts up from its start, so the start moment follows from it.
-    floorStartedMs: nowMs - floorState.time*1000,
+    floorStartedMs: nowMs - floorState.time * 1000,
   };
 }
 
@@ -67,10 +67,11 @@ export function buildHudSnap(floorState, livesLeft, nowMs){
  * @param {string} [mode] - 'always', 'minimal', anything else is 'auto'
  * @returns {{visible:boolean, lastTriggerMs:number}}
  */
-export function hudVisibility(snapshot, previousSnapshot, nowMs, hudMode){
-  let lastTriggerAtMs = previousSnapshot && Number.isFinite(previousSnapshot.lastTriggerMs)
-    ? previousSnapshot.lastTriggerMs
-    : -Infinity;
+export function hudVisibility(snapshot, previousSnapshot, nowMs, hudMode) {
+  let lastTriggerAtMs =
+    previousSnapshot && Number.isFinite(previousSnapshot.lastTriggerMs)
+      ? previousSnapshot.lastTriggerMs
+      : -Infinity;
   const isMinimalHud = hudMode === 'minimal';
 
   /* Each entry: is it true now, and how long does it stay after. Minimal mode
@@ -80,29 +81,34 @@ export function hudVisibility(snapshot, previousSnapshot, nowMs, hudMode){
     ['noise', isNoisy],
     ['clock', snapshot.clockSeconds <= HUD_RULES.CLOCK_S],
   ];
-  if (!isMinimalHud){
+  if (!isMinimalHud) {
     triggers.push(
       ['battery', snapshot.batteryLow || snapshot.radarOn],
       ['repair', snapshot.repairProgress > 0],
-      ['life', !!previousSnapshot && typeof previousSnapshot.lives === 'number' && snapshot.lives < previousSnapshot.lives],
-      ['floor', nowMs - snapshot.floorStartedMs < HUD_RULES.FLOOR_START_MS],
+      [
+        'life',
+        !!previousSnapshot &&
+          typeof previousSnapshot.lives === 'number' &&
+          snapshot.lives < previousSnapshot.lives,
+      ],
+      ['floor', nowMs - snapshot.floorStartedMs < HUD_RULES.FLOOR_START_MS]
     );
   }
 
   /* A trigger that is true now is recorded as if it fired `tail` ms short of
      now, so one number and one HOLD_MS rule cover every tail length. */
   let hasActiveTrigger = false;
-  for (const [triggerName, isActive] of triggers){
+  for (const [triggerName, isActive] of triggers) {
     if (!isActive) continue;
     hasActiveTrigger = true;
-    lastTriggerAtMs = Math.max(
-      lastTriggerAtMs,
-      nowMs + TAIL[triggerName] - HUD_RULES.HOLD_MS,
-    );
+    lastTriggerAtMs = Math.max(lastTriggerAtMs, nowMs + TAIL[triggerName] - HUD_RULES.HOLD_MS);
   }
 
   /* Loud never hides: the panel is where the red mark is. */
-  const visible = hudMode === 'always' || snapshot.loud || hasActiveTrigger
-    || nowMs - lastTriggerAtMs < HUD_RULES.HOLD_MS;
+  const visible =
+    hudMode === 'always' ||
+    snapshot.loud ||
+    hasActiveTrigger ||
+    nowMs - lastTriggerAtMs < HUD_RULES.HOLD_MS;
   return { visible, lastTriggerMs: lastTriggerAtMs };
 }

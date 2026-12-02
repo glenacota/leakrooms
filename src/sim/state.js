@@ -1,6 +1,13 @@
 import {
-  createLevelState, createLeakState, createPlumberState, createLifeformState,
-  createFloodState, createVisionState, createNoiseState, createClockState, createDoorState,
+  createLevelState,
+  createLeakState,
+  createPlumberState,
+  createLifeformState,
+  createFloodState,
+  createVisionState,
+  createNoiseState,
+  createClockState,
+  createDoorState,
 } from './state-domains.js';
 /* All the state of the current floor lives behind G. No state exists until
    the first buildFloor() call, and buildFloor() replaces it completely, so
@@ -35,7 +42,7 @@ function createOwners(nextDomains) {
 }
 
 function listPublicKeys() {
-  return [...owners.keys()].filter(key => !INTERNAL_KEYS.has(key));
+  return [...owners.keys()].filter((key) => !INTERNAL_KEYS.has(key));
 }
 
 /* G is a facade, not the state itself. Every G.<field> read or write is
@@ -43,39 +50,42 @@ function listPublicKeys() {
    floor while every reader keeps the same G reference. The facade also keeps
    the floor's keys enumerable, so Object.keys(G) still lists exactly what a
    built floor owns. */
-export const G = new Proxy({}, {
-  get(_, k) {
-    const target = getTarget(k);
-    return target ? target[k] : undefined;
-  },
-  set(_, k, v) {
-    if (!owners) return true;
-    const target = getTarget(k);
-    if (!target) throw new Error(`Cannot assign unowned or computed G key "${String(k)}"`);
-    target[k] = v;
-    return true;
-  },
-  has(_, k) {
-    return hasKey(k);
-  },
-  ownKeys() {
-    return owners ? listPublicKeys() : [];
-  },
-  getOwnPropertyDescriptor(_, k) {
-    if (!hasKey(k)) return undefined;
-    return {
-      configurable: true,
-      enumerable: !INTERNAL_KEYS.has(k),
-      writable: owners.has(k),
-      value: G[k],
-    };
-  },
-});
+export const G = new Proxy(
+  {},
+  {
+    get(_, k) {
+      const target = getTarget(k);
+      return target ? target[k] : undefined;
+    },
+    set(_, k, v) {
+      if (!owners) return true;
+      const target = getTarget(k);
+      if (!target) throw new Error(`Cannot assign unowned or computed G key "${String(k)}"`);
+      target[k] = v;
+      return true;
+    },
+    has(_, k) {
+      return hasKey(k);
+    },
+    ownKeys() {
+      return owners ? listPublicKeys() : [];
+    },
+    getOwnPropertyDescriptor(_, k) {
+      if (!hasKey(k)) return undefined;
+      return {
+        configurable: true,
+        enumerable: !INTERNAL_KEYS.has(k),
+        writable: owners.has(k),
+        value: G[k],
+      };
+    },
+  }
+);
 
 /* The floor's own state. Pure: it allocates arrays and clones the level's
    mutable parts, and touches no canvas. The canvases and the G-dependent
    ticks are finished by game/floor.js. Rendering is wired separately at boot. */
-export function createGameState(level, floorNum, seed){
+export function createGameState(level, floorNum, seed) {
   return {
     level: createLevelState(level, floorNum, seed),
     leak: createLeakState(level),
@@ -90,7 +100,7 @@ export function createGameState(level, floorNum, seed){
 }
 
 /* Set a floor's state behind the facade. */
-export function setFloorState(d){
+export function setFloorState(d) {
   const nextOwners = createOwners(d);
   owners = nextOwners;
 }

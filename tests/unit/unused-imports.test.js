@@ -30,45 +30,79 @@ function strip(src, start = 0, templateExpression = false) {
   let i = start;
   let braces = templateExpression ? 1 : 0;
   while (i < src.length) {
-    const c = src[i], d = src[i + 1];
+    const c = src[i],
+      d = src[i + 1];
     if (templateExpression && c === '}') {
       if (--braces === 0) return { text: out + ' ', index: i + 1 };
-      out += c; i++; continue;
+      out += c;
+      i++;
+      continue;
     }
-    if (templateExpression && c === '{') { braces++; out += c; i++; continue; }
+    if (templateExpression && c === '{') {
+      braces++;
+      out += c;
+      i++;
+      continue;
+    }
     if (c === '/' && d === '/') {
-      while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
+      while (i < src.length && src[i] !== '\n') {
+        out += ' ';
+        i++;
+      }
       continue;
     }
     if (c === '/' && d === '*') {
       while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-        out += src[i] === '\n' ? '\n' : ' '; i++;
+        out += src[i] === '\n' ? '\n' : ' ';
+        i++;
       }
-      out += '  '; i += 2; continue;
+      out += '  ';
+      i += 2;
+      continue;
     }
     if (c === "'" || c === '"') {
-      const q = c; out += ' '; i++;
+      const q = c;
+      out += ' ';
+      i++;
       while (i < src.length && src[i] !== q) {
-        if (src[i] === '\\') { out += '  '; i += 2; continue; }
-        out += src[i] === '\n' ? '\n' : ' '; i++;
-      }
-      out += ' '; i++; continue;
-    }
-    if (c === TEMPLATE) {
-      out += ' '; i++;
-      while (i < src.length && src[i] !== TEMPLATE) {
-        if (src[i] === '\\') { out += '  '; i += 2; continue; }
-        if (src[i] === '$' && src[i + 1] === '{') {
-          out += '  '; i += 2;
-          const expr = strip(src, i, true);
-          out += expr.text; i = expr.index;
+        if (src[i] === '\\') {
+          out += '  ';
+          i += 2;
           continue;
         }
-        out += src[i] === '\n' ? '\n' : ' '; i++;
+        out += src[i] === '\n' ? '\n' : ' ';
+        i++;
       }
-      out += ' '; i++; continue;
+      out += ' ';
+      i++;
+      continue;
     }
-    out += c; i++;
+    if (c === TEMPLATE) {
+      out += ' ';
+      i++;
+      while (i < src.length && src[i] !== TEMPLATE) {
+        if (src[i] === '\\') {
+          out += '  ';
+          i += 2;
+          continue;
+        }
+        if (src[i] === '$' && src[i + 1] === '{') {
+          out += '  ';
+          i += 2;
+          const expr = strip(src, i, true);
+          out += expr.text;
+          i = expr.index;
+          continue;
+        }
+        out += src[i] === '\n' ? '\n' : ' ';
+        i++;
+      }
+      out += ' ';
+      i++;
+      continue;
+    }
+    out += c;
+    i++;
   }
   return templateExpression ? { text: out, index: i } : out;
 }
@@ -81,7 +115,10 @@ function namedImports(clean) {
     for (const part of m[1].split(',')) {
       const spec = part.trim();
       if (!spec) continue;
-      const local = spec.split(/\s+as\s+/).at(-1).trim();
+      const local = spec
+        .split(/\s+as\s+/)
+        .at(-1)
+        .trim();
       if (/^[A-Za-z_$][\w$]*$/.test(local)) names.push(local);
     }
   }
@@ -90,8 +127,7 @@ function namedImports(clean) {
 
 /* Blank every static import statement so its own specifiers cannot count as use. */
 function stripImports(clean) {
-  return clean.replace(/^[ \t]*import\s+[^;]*;/gm, statement =>
-    statement.replace(/[^\n]/g, ' '));
+  return clean.replace(/^[ \t]*import\s+[^;]*;/gm, (statement) => statement.replace(/[^\n]/g, ' '));
 }
 
 /** Returns local named imports absent from the stripped source body. */
@@ -100,7 +136,7 @@ function unusedImports(src) {
   const imports = namedImports(clean);
   const body = stripImports(clean);
   const identifiers = new Set(body.match(/[A-Za-z_$][\w$]*/g) || []);
-  return imports.filter(name => !identifiers.has(name));
+  return imports.filter((name) => !identifiers.has(name));
 }
 
 test('every named import is used in its src module body', () => {
@@ -110,28 +146,36 @@ test('every named import is used in its src module body', () => {
     const unused = unusedImports(src);
     if (unused.length) offenders.push(`${file} :: ${unused.join(', ')}`);
   }
-  assert.deepEqual(offenders, [],
-    `unused named import(s):\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(offenders, [], `unused named import(s):\n  ${offenders.join('\n  ')}`);
 });
 
 /* Fixture smoke tests make sure the checker catches dead imports, local aliases,
    and false "uses" that exist only as prose or literal text. */
 test('the checker has teeth for fixture imports and mentions', () => {
-  assert.deepEqual(unusedImports(`
+  assert.deepEqual(
+    unusedImports(`
     import { live, unused as orphan } from './fixture.js';
     live();
     // orphan is only mentioned in a comment.
     const note = "unused";
-  `), ['orphan']);
+  `),
+    ['orphan']
+  );
 
-  assert.deepEqual(unusedImports(`
+  assert.deepEqual(
+    unusedImports(`
     import { phraseOnly } from './fixture.js';
     /* phraseOnly */
     const note = 'phraseOnly';
-  `), ['phraseOnly']);
+  `),
+    ['phraseOnly']
+  );
 
-  assert.deepEqual(unusedImports(`
+  assert.deepEqual(
+    unusedImports(`
     import { original as localName } from './fixture.js';
     localName();
-  `), []);
+  `),
+    []
+  );
 });

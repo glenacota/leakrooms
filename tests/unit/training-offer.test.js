@@ -6,11 +6,11 @@ import { skipTrainingOffer } from '../../src/ui/splash.js';
 import { isTraining } from '../../src/game/run.js';
 import { exitTraining } from '../../src/game/training.js';
 
-globalThis.location = { search:'?input=touch' };
+globalThis.location = { search: '?input=touch' };
 const { A, els } = await loadGame();
 
 const KEY = 'leakrooms.training.v1';
-const shown = id => !els['screen-' + id].hidden;
+const shown = (id) => !els['screen-' + id].hidden;
 
 test('the training record starts empty and survives a save', () => {
   localStorage.removeItem(KEY);
@@ -21,7 +21,14 @@ test('the training record starts empty and survives a save', () => {
 
 test('a blocked store reads as not offered and reports a failed save', () => {
   const real = globalThis.localStorage;
-  globalThis.localStorage = { getItem(){ throw new Error('blocked'); }, setItem(){ throw new Error('blocked'); } };
+  globalThis.localStorage = {
+    getItem() {
+      throw new Error('blocked');
+    },
+    setItem() {
+      throw new Error('blocked');
+    },
+  };
   try {
     assert.deepEqual(loadTrainingRecord(), { offered: false, completed: false });
     assert.equal(saveTrainingRecord({ offered: true }), false);

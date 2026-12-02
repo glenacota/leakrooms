@@ -28,7 +28,8 @@ import { walkLine } from '../util/line.js';
  */
 
 // How far a sound of this power carries through open floor, in tiles.
-export const hearRadius = power => NOISE.HEAR_BASE_TILES + power*NOISE.HEAR_GAIN_TILES_PER_POWER;
+export const hearRadius = (power) =>
+  NOISE.HEAR_BASE_TILES + power * NOISE.HEAR_GAIN_TILES_PER_POWER;
 
 /* The cap stops counting walls once the loudest sound has no reach left. */
 export const maxNoisePower = Math.max(...NOISE.POWERS);
@@ -39,11 +40,11 @@ export const MAX_WALL_STEPS = Math.ceil(hearRadius(maxNoisePower) / NOISE.WALL_C
  * @param {Pick<NoiseState, 'noise'|'noisePeak'|'selfNoise'|'ambientNoise'>} state
  * @param {number} dt - seconds since the last step.
  */
-export function tickNoiseDecay(state, dt){
-  state.noise = Math.max(0, state.noise - dt*1.55);
-  state.selfNoise = Math.max(0, state.selfNoise - dt*1.55);
-  state.ambientNoise = Math.max(0, state.ambientNoise - dt*1.55);
-  state.noisePeak = Math.max(state.noise, state.noisePeak - dt*0.24);
+export function tickNoiseDecay(state, dt) {
+  state.noise = Math.max(0, state.noise - dt * 1.55);
+  state.selfNoise = Math.max(0, state.selfNoise - dt * 1.55);
+  state.ambientNoise = Math.max(0, state.ambientNoise - dt * 1.55);
+  state.noisePeak = Math.max(state.noise, state.noisePeak - dt * 0.24);
 }
 
 /* Counts the wall tiles between two points, up to the cap.
@@ -55,20 +56,36 @@ export function tickNoiseDecay(state, dt){
    is always walked from the canonical end: the tile with the smaller linear
    index (y*MAP.WIDTH_TILES + x). This ensures the same tiles are visited in the same
    order regardless of argument order. */
-export function wallSteps(grid, ax, ay, x, y){
+export function wallSteps(grid, ax, ay, x, y) {
   const { solid } = createCollision(grid);
-  const sx=Math.floor(ax), sy=Math.floor(ay);
-  const ex=Math.floor(x),   ey=Math.floor(y);
+  const sx = Math.floor(ax),
+    sy = Math.floor(ay);
+  const ex = Math.floor(x),
+    ey = Math.floor(y);
 
   // Fix the direction so both argument orders visit the same tiles.
-  const sIdx = sy*MAP.WIDTH_TILES + sx, eIdx = ey*MAP.WIDTH_TILES + ex;
-  const startX = sIdx <= eIdx ? sx : ex, startY = sIdx <= eIdx ? sy : ey;
-  const endX = sIdx <= eIdx ? ex : sx, endY = sIdx <= eIdx ? ey : sy;
-  let first=true, steps=0;
-  walkLine(startX,startY,endX,endY,(cx,cy)=>{
-    if (first){ first=false; return true; }
-    if (solid(cx,cy) && ++steps >= MAX_WALL_STEPS) return false;
-  }, {limit:MAP.WIDTH_TILES+MAP.HEIGHT_TILES, inclusive:true});
+  const sIdx = sy * MAP.WIDTH_TILES + sx,
+    eIdx = ey * MAP.WIDTH_TILES + ex;
+  const startX = sIdx <= eIdx ? sx : ex,
+    startY = sIdx <= eIdx ? sy : ey;
+  const endX = sIdx <= eIdx ? ex : sx,
+    endY = sIdx <= eIdx ? ey : sy;
+  let first = true,
+    steps = 0;
+  walkLine(
+    startX,
+    startY,
+    endX,
+    endY,
+    (cx, cy) => {
+      if (first) {
+        first = false;
+        return true;
+      }
+      if (solid(cx, cy) && ++steps >= MAX_WALL_STEPS) return false;
+    },
+    { limit: MAP.WIDTH_TILES + MAP.HEIGHT_TILES, inclusive: true }
+  );
   return steps;
 }
 
@@ -80,11 +97,12 @@ export function wallSteps(grid, ax, ay, x, y){
  * @param {number} y - source y in tiles.
  * @returns {{pan:number,walls:number}}
  */
-export function soundBearing(grid, listener, x, y){
-  const dx=x-listener.x, dy=y-listener.y;
-  const distance=Math.hypot(dx,dy);
+export function soundBearing(grid, listener, x, y) {
+  const dx = x - listener.x,
+    dy = y - listener.y;
+  const distance = Math.hypot(dx, dy);
   return {
-    pan: distance ? Math.max(-1, Math.min(1, dx/distance)) : 0,
+    pan: distance ? Math.max(-1, Math.min(1, dx / distance)) : 0,
     walls: grid ? wallSteps(grid, listener.x, listener.y, x, y) : 0,
   };
 }
@@ -103,18 +121,20 @@ export function soundBearing(grid, listener, x, y){
  * @param {{x:number,y:number,power:number,mine:boolean}} src
  * @param {{baseR:number,px:number,py:number}} ctx
  */
-export function alert(a, src, ctx){
-  if (a.state==='RISING') return;
+export function alert(a, src, ctx) {
+  if (a.state === 'RISING') return;
 
   const { x, y, power, mine } = src;
   const { baseR, px, py } = ctx;
-  const loud = (power||0) >= NOISE.LOUD;
+  const loud = (power || 0) >= NOISE.LOUD;
   const dist = Math.hypot(a.x - x, a.y - y);
 
-  if (a.state==='DORMANT'){
+  if (a.state === 'DORMANT') {
     if (!loud) return;
-    a.state='RISING'; a.rise=0; a.target={x,y};
-    const baseVol = a.born>0 ? 1 : 0.55;
+    a.state = 'RISING';
+    a.rise = 0;
+    a.target = { x, y };
+    const baseVol = a.born > 0 ? 1 : 0.55;
     const dToPlayer = Math.hypot(a.x - px, a.y - py);
     const reach = baseR || hearRadius(power);
     const vol = baseVol * Math.max(0.15, 1 - dToPlayer / reach);
@@ -122,33 +142,41 @@ export function alert(a, src, ctx){
     emit(EVENT.heard, { from: 'DORMANT', to: 'RISING', dist });
     return;
   }
-  if (a.born>0) return;
+  if (a.born > 0) return;
 
-  if (a.state==='HUNT'){
-    if (loud || mine){ a.target={x,y}; a.t=0; a.hold=0; }
+  if (a.state === 'HUNT') {
+    if (loud || mine) {
+      a.target = { x, y };
+      a.t = 0;
+      a.hold = 0;
+    }
     return;
   }
-  if (loud){
+  if (loud) {
     const from = a.state;
-    a.state='HUNT'; a.target={x,y}; a.t=0;
+    a.state = 'HUNT';
+    a.target = { x, y };
+    a.t = 0;
     if (from !== 'HUNT') emit(EVENT.heard, { from, to: 'HUNT', dist });
     return;
   }
-  if (a.state==='WALK'){
-    a.state='SEARCH'; a.t=4.5; a.target={x,y};
+  if (a.state === 'WALK') {
+    a.state = 'SEARCH';
+    a.t = 4.5;
+    a.target = { x, y };
     emit(EVENT.heard, { from: 'WALK', to: 'SEARCH', dist });
   }
 }
 
 // Tells every lifeform that can hear the sound. baseR is the open-floor range, and walls shorten it per lifeform.
-export function alertLifeforms(noiseState, baseR, power, x, y, mine){
+export function alertLifeforms(noiseState, baseR, power, x, y, mine) {
   const px = noiseState.plumber.x;
   const py = noiseState.plumber.y;
-  for (const lf of noiseState.lifeforms){
-    if (lf.state==='WALK' && lf.born>0) continue;
-    const d = Math.hypot(lf.x-x, lf.y-y);
+  for (const lf of noiseState.lifeforms) {
+    if (lf.state === 'WALK' && lf.born > 0) continue;
+    const d = Math.hypot(lf.x - x, lf.y - y);
     if (d > baseR) continue;
-    const eff = baseR - wallSteps(noiseState.grid, lf.x, lf.y, x, y)*NOISE.WALL_COST_TILES;
+    const eff = baseR - wallSteps(noiseState.grid, lf.x, lf.y, x, y) * NOISE.WALL_COST_TILES;
     if (d > eff) continue;
     alert(lf, { x, y, power, mine }, { baseR, px, py });
   }
@@ -163,7 +191,7 @@ export function alertLifeforms(noiseState, baseR, power, x, y, mine){
  * @param {number} y
  * @param {boolean} [mine] - true if the plumber made it, so it shows on the plumber's own noise bar.
  */
-export function emitNoise(noiseState, power, x, y, mine){
+export function emitNoise(noiseState, power, x, y, mine) {
   sustainedNoise(noiseState, power, x, y, mine);
   noiseState.stat.noises++;
   emit(EVENT.stat, 'noises');
@@ -172,7 +200,7 @@ export function emitNoise(noiseState, power, x, y, mine){
 /* A noise that continues, such as walking or an open leak. It is called every
    frame, so it does not count toward the stats (that would inflate them) and
    it relies on the meter's own decay. */
-export function sustainedNoise(noiseState, power, x, y, mine){
+export function sustainedNoise(noiseState, power, x, y, mine) {
   noiseState.noise = Math.max(noiseState.noise, power);
   noiseState.noisePeak = Math.max(noiseState.noisePeak, power);
   if (mine) noiseState.selfNoise = Math.max(noiseState.selfNoise, power);
@@ -182,10 +210,15 @@ export function sustainedNoise(noiseState, power, x, y, mine){
 
 /* A hunting lifeform touching the plumber is fatal. A lifeform that was not
    hunting yet starts hunting and makes a loud noise instead. */
-export function brush(lf, p, noiseState){
-  if (lf.state==='HUNT'){ emit(EVENT.caught); return; }
-  lf.state='HUNT'; lf.target={x:p.x,y:p.y}; lf.t=0;
-  lf.rise=Math.max(lf.rise, 0.85);
+export function brush(lf, p, noiseState) {
+  if (lf.state === 'HUNT') {
+    emit(EVENT.caught);
+    return;
+  }
+  lf.state = 'HUNT';
+  lf.target = { x: p.x, y: p.y };
+  lf.t = 0;
+  lf.rise = Math.max(lf.rise, 0.85);
   emitNoise(noiseState, NOISE.BRUSH, p.x, p.y);
   emit(EVENT.sfx, 'rattle', 1);
 }

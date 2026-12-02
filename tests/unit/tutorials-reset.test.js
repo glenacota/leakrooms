@@ -11,7 +11,7 @@ const historyKey = 'leakrooms.tutorials.v1';
 global.__store.set(historyKey, JSON.stringify(['sprint', 'radar']));
 const { A, G, els, store, press } = await loadGame();
 
-function quietFloor(){
+function quietFloor() {
   G.wetArr.fill(0);
   G.maskArr.fill(0);
   G.leaks = [];
@@ -21,11 +21,17 @@ function quietFloor(){
 
 test('settings reset persists and completed tutorials reappear only on their triggers', () => {
   els['btn-reset-tutorials'].click();
-  assert.equal(els['tutorials-reset-status'].textContent, 'Tutorials will reappear as mechanics arise.');
+  assert.equal(
+    els['tutorials-reset-status'].textContent,
+    'Tutorials will reappear as mechanics arise.'
+  );
   assert.equal(els['btn-reset-tutorials'].disabled, true);
   A.openBinder('shift', 'manual');
   A.openBinder('shift', 'settings');
-  assert.equal(els['tutorials-reset-status'].textContent, 'Tutorials will reappear as mechanics arise.');
+  assert.equal(
+    els['tutorials-reset-status'].textContent,
+    'Tutorials will reappear as mechanics arise.'
+  );
   assert.equal(els['btn-reset-tutorials'].disabled, true);
   assert.deepEqual(JSON.parse(store.get(historyKey)), []);
   assert.equal(STATE, 'splash');
@@ -42,7 +48,10 @@ test('settings reset persists and completed tutorials reappear only on their tri
   assert.deepEqual(JSON.parse(store.get(historyKey)), ['sprint']);
   A.openBinder('shift', 'manual');
   A.openBinder('shift', 'settings');
-  assert.equal(els['tutorials-reset-status'].textContent, 'Tutorial cards appear as mechanics arise.');
+  assert.equal(
+    els['tutorials-reset-status'].textContent,
+    'Tutorial cards appear as mechanics arise.'
+  );
 });
 
 test('reset while paused discards current and queued cards without restarting', () => {
@@ -75,7 +84,7 @@ test('reset leaves disabled setting and flashnote history intact', () => {
   setOption('tutorials', false);
   flashReset();
   const cues = [];
-  const unsubscribe = on('flash', cue => cues.push(cue.text));
+  const unsubscribe = on('flash', (cue) => cues.push(cue.text));
   try {
     G.radar = true;
     emit('sprint', 0);
@@ -119,7 +128,12 @@ test('storage failure reports an error and preserves history and pending card', 
   const original = global.localStorage;
   const warn = console.warn;
   const warnings = [];
-  global.localStorage = { ...original, setItem(){ throw new Error('storage unavailable'); } };
+  global.localStorage = {
+    ...original,
+    setItem() {
+      throw new Error('storage unavailable');
+    },
+  };
   console.warn = (...args) => warnings.push(args);
   try {
     els['btn-reset-tutorials'].click();

@@ -16,9 +16,11 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const root = path.join(__dirname, '..', '..');
 
-function jsFilesIn(dir){
+function jsFilesIn(dir) {
   let out = [];
-  for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a,b)=>a.name<b.name?-1:1)) {
+  for (const e of fs
+    .readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) out = out.concat(jsFilesIn(p));
     else if (e.name.endsWith('.js')) out.push(p);
@@ -26,33 +28,33 @@ function jsFilesIn(dir){
   return out;
 }
 
-export function readSrc(){
+export function readSrc() {
   let out = '';
-  for (const f of ['src/main.js', 'src/boot.js']){
+  for (const f of ['src/main.js', 'src/boot.js']) {
     const p2 = path.join(root, f);
     if (fs.existsSync(p2)) out += '\n' + fs.readFileSync(p2, 'utf8');
   }
   for (const dir of ['src']) {
     const d = path.join(root, dir);
     if (fs.existsSync(d)) {
-      for (const f of jsFilesIn(d))
-        out += '\n' + fs.readFileSync(f, 'utf8');
+      for (const f of jsFilesIn(d)) out += '\n' + fs.readFileSync(f, 'utf8');
     }
   }
   return out;
 }
 
-export function readHtml(){
+export function readHtml() {
   return fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 }
 
-export function readCss(){
+export function readCss() {
   /* Read in index.html order: the cascade depends on stylesheet order. */
   const html = readHtml();
-  const links = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)]
-    .map(match => match[1]);
+  const links = [...html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map(
+    (match) => match[1]
+  );
   let out = '';
-  for (const link of links){
+  for (const link of links) {
     const p = path.join(root, link);
     if (fs.existsSync(p)) out += '\n' + fs.readFileSync(p, 'utf8');
   }

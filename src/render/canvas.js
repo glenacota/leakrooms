@@ -11,17 +11,25 @@ import { MAP, RENDER } from '../config/constants.js';
  * @param {number} h - the canvas box height in CSS pixels
  * @returns {number} CSS pixels per world pixel
  */
-export function viewScale(w, h){
-  return Math.min(w / (MAP.VIEWPORT_WIDTH_TILES * MAP.TILE_SIZE_PX), h / (MAP.VIEWPORT_MIN_ROWS * MAP.TILE_SIZE_PX));
+export function viewScale(w, h) {
+  return Math.min(
+    w / (MAP.VIEWPORT_WIDTH_TILES * MAP.TILE_SIZE_PX),
+    h / (MAP.VIEWPORT_MIN_ROWS * MAP.TILE_SIZE_PX)
+  );
 }
 
 /* ---------- The main canvas ---------- */
 export let cvs = document.getElementById('game');
-export let ctx = cvs.getContext('2d', { alpha:false });
-export let VW = 0, VH = 0, DPR = 1, SCALE = 1;
+export let ctx = cvs.getContext('2d', { alpha: false });
+export let VW = 0,
+  VH = 0,
+  DPR = 1,
+  SCALE = 1;
 export let renderScaleIdx = 0;
 
-export function setRenderScaleIdx(v){ renderScaleIdx = v; }
+export function setRenderScaleIdx(v) {
+  renderScaleIdx = v;
+}
 
 /**
  * Sizes the canvas to its box on the page and works out SCALE, the number of
@@ -39,14 +47,17 @@ export function setRenderScaleIdx(v){ renderScaleIdx = v; }
  * of a frame after changing the scale. The window's resize event is debounced
  * separately below.
  */
-export function resize(){
+export function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2) * RENDER.SCALES[renderScaleIdx];
-  const w = cvs.clientWidth, h = cvs.clientHeight;
+  const w = cvs.clientWidth,
+    h = cvs.clientHeight;
   /* Return early when nothing changed: no reallocation, no 'resize' announce.
      This keeps a drag, a stale iOS size report or a synthetic event from
      rebuilding screen-sized bitmaps for the same picture. */
   if (w === VW && h === VH && dpr === DPR) return;
-  VW = w; VH = h; DPR = dpr;
+  VW = w;
+  VH = h;
+  DPR = dpr;
   cvs.width = Math.floor(VW * DPR);
   cvs.height = Math.floor(VH * DPR);
   SCALE = viewScale(VW, VH) * DPR;
@@ -68,13 +79,19 @@ const RESIZE_DEBOUNCE_MS = 80;
 const TRAILING_RESIZE_MS = 300;
 let resizeTimer = null;
 let trailingTimer = null;
-function scheduleTrailing(){
+function scheduleTrailing() {
   if (trailingTimer) clearTimeout(trailingTimer);
-  trailingTimer = setTimeout(()=>{ trailingTimer = null; resize(); }, TRAILING_RESIZE_MS);
+  trailingTimer = setTimeout(() => {
+    trailingTimer = null;
+    resize();
+  }, TRAILING_RESIZE_MS);
 }
-function onWindowResize(){
+function onWindowResize() {
   if (resizeTimer) clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(()=>{ resizeTimer = null; resize(); }, RESIZE_DEBOUNCE_MS);
+  resizeTimer = setTimeout(() => {
+    resizeTimer = null;
+    resize();
+  }, RESIZE_DEBOUNCE_MS);
   scheduleTrailing();
 }
 window.addEventListener('resize', onWindowResize);
@@ -87,7 +104,7 @@ window.addEventListener('orientationchange', onWindowResize);
    preventDefault() on 'contextlost' is what makes the browser promise to send
    'contextrestored' later. The rebuilding is done by whoever owns the bitmaps,
    so this only announces the events. */
-cvs.addEventListener('contextlost', e => {
+cvs.addEventListener('contextlost', (e) => {
   if (e && e.preventDefault) e.preventDefault();
 });
 cvs.addEventListener('contextrestored', () => emit(EVENT.contextrestored));

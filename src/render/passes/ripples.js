@@ -26,9 +26,34 @@ import { ctx, SCALE } from '../canvas.js';
 import { MAP, NOISE } from '../../config/constants.js';
 import { on, EVENT } from '../../util/events.js';
 import { drawNoiseGlow, drawNoiseRipple } from '../noise-visuals.js';
-import { glowAlpha, glowKick, glowRadius, glowRgb, glowStops, isRedRing, ringAlpha, ringLife, ringRadius, spawnGap } from '../ripple-math.js';
+import {
+  glowAlpha,
+  glowKick,
+  glowRadius,
+  glowRgb,
+  glowStops,
+  isRedRing,
+  ringAlpha,
+  ringLife,
+  ringRadius,
+  spawnGap,
+} from '../ripple-math.js';
 
-export { GLOW_HOLE, RADIUS_AT_LOUD, glowAlpha, glowKick, glowRadius, glowRgb, glowStops, isRedRing, maxRadius, ringAlpha, ringLife, ringRadius, spawnGap } from '../ripple-math.js';
+export {
+  GLOW_HOLE,
+  RADIUS_AT_LOUD,
+  glowAlpha,
+  glowKick,
+  glowRadius,
+  glowRgb,
+  glowStops,
+  isRedRing,
+  maxRadius,
+  ringAlpha,
+  ringLife,
+  ringRadius,
+  spawnGap,
+} from '../ripple-math.js';
 
 /* Below this noise nothing is drawn or spawned. Same gate as the old ring, so
    the HUD appears at the same moments it always did. */
@@ -50,24 +75,24 @@ const LEVEL_EASE = 0.1;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* Moves the presence value toward its target at the fade speed. */
-function fade(a, on, dt){
-  return on ? Math.min(1, a + dt/FADE_IN) : Math.max(0, a - dt/FADE_OUT);
+function fade(a, on, dt) {
+  return on ? Math.min(1, a + dt / FADE_IN) : Math.max(0, a - dt / FADE_OUT);
 }
 
 /* The live rings and the timer state. Render-only. */
 let rings = [];
 let gapT = 0;
 let presence = 0;
-let level = 0;       // the eased noise level, 0 to 1
+let level = 0; // the eased noise level, 0 to 1
 
 /* How many rings are alive. The tests read this; nothing in the game does. */
-export function liveRingCount(){
+export function liveRingCount() {
   return rings.length;
 }
 
 /* Forgets every ring. Called when a new floor is built, so the old floor's
    trail never shows up over the new one. */
-export function resetRipples(){
+export function resetRipples() {
   rings = [];
   gapT = 0;
   presence = 0;
@@ -76,19 +101,36 @@ export function resetRipples(){
 on(EVENT.floorBuilt, resetRipples);
 
 /* Draws the glow around the plumber at (x, y), in world pixels. */
-function glow(x, y){
-  const R = glowRadius(level)*MAP.TILE_SIZE_PX;
-  const [r, g, b] = glowRgb(level*NOISE.FULL_SCALE);
+function glow(x, y) {
+  const R = glowRadius(level) * MAP.TILE_SIZE_PX;
+  const [r, g, b] = glowRgb(level * NOISE.FULL_SCALE);
   const kick = glowKick(gapT);
-  drawNoiseGlow(ctx, x, y, R, [r, g, b], presence*glowAlpha(level, kick), glowStops(glowRadius(level)));
+  drawNoiseGlow(
+    ctx,
+    x,
+    y,
+    R,
+    [r, g, b],
+    presence * glowAlpha(level, kick),
+    glowStops(glowRadius(level))
+  );
 }
 
 /* Draws one ring around the plumber at (x, y): a dark outline under a coloured
    stroke, so it reads on carpet and on the dark. The ring is centred on the
    plumber as they are now, not where the ring was made. */
-function drawRing(r, x, y){
+function drawRing(r, x, y) {
   const radius = ringRadius(r.n, r.age);
-  drawNoiseRipple(ctx, x, y, radius*MAP.TILE_SIZE_PX, ringAlpha(r.n, r.age), r.age, ringLife(r.n), isRedRing(radius));
+  drawNoiseRipple(
+    ctx,
+    x,
+    y,
+    radius * MAP.TILE_SIZE_PX,
+    ringAlpha(r.n, r.age),
+    r.age,
+    ringLife(r.n),
+    isRedRing(radius)
+  );
 }
 
 /**
@@ -97,25 +139,25 @@ function drawRing(r, x, y){
  *
  * @param {object} rc - the render frame context.
  */
-export function ripples(rc){
-  const {p} = rc;
+export function ripples(rc) {
+  const { p } = rc;
   if (!p) return;
 
   const noise = G.selfNoise || 0;
   const dt = rc.dt;
   presence = fade(presence, noise > NOISE_FLOOR, dt);
-  level += (clamp(noise/NOISE.FULL_SCALE, 0, 1) - level)*(1 - Math.exp(-dt/LEVEL_EASE));
+  level += (clamp(noise / NOISE.FULL_SCALE, 0, 1) - level) * (1 - Math.exp(-dt / LEVEL_EASE));
 
   /* The same smoothed position the battery ring uses, so the glow and rings sit
      under the figure you see and not one tick behind it. */
-  const px = p.px + (p.x - p.px)*simAlpha;
-  const py = p.py + (p.y - p.py)*simAlpha;
+  const px = p.px + (p.x - p.px) * simAlpha;
+  const py = p.py + (p.y - p.py) * simAlpha;
 
-  if (noise > NOISE_FLOOR){
+  if (noise > NOISE_FLOOR) {
     gapT += dt;
-    if (gapT >= spawnGap(noise)){
+    if (gapT >= spawnGap(noise)) {
       gapT = 0;
-      rings.push({n: noise, age: 0});
+      rings.push({ n: noise, age: 0 });
       if (rings.length > MAX_RINGS) rings.shift();
     }
   } else {
@@ -124,7 +166,7 @@ export function ripples(rc){
   }
 
   for (const r of rings) r.age += dt;
-  for (let i = rings.length - 1; i >= 0; i--){
+  for (let i = rings.length - 1; i >= 0; i--) {
     if (rings[i].age >= ringLife(rings[i].n)) rings.splice(i, 1);
   }
 
@@ -137,7 +179,7 @@ export function ripples(rc){
   ctx.translate(rc.tx, rc.ty);
   ctx.globalCompositeOperation = 'source-over';
   ctx.lineCap = 'round';
-  if (presence > 0) glow(px*MAP.TILE_SIZE_PX, py*MAP.TILE_SIZE_PX);
-  for (const r of rings) drawRing(r, px*MAP.TILE_SIZE_PX, py*MAP.TILE_SIZE_PX);
+  if (presence > 0) glow(px * MAP.TILE_SIZE_PX, py * MAP.TILE_SIZE_PX);
+  for (const r of rings) drawRing(r, px * MAP.TILE_SIZE_PX, py * MAP.TILE_SIZE_PX);
   ctx.restore();
 }

@@ -10,7 +10,6 @@ import { loadGame } from '../helpers/harness.js';
 await loadGame();
 const { viewScale } = await import('../../src/render/canvas.js');
 
-
 test('[FRAMING] viewScale is width-limited on normal screens (equals the old value)', () => {
   assert.equal(viewScale(1920, 1080), 1920 / (MAP.VIEWPORT_WIDTH_TILES * MAP.TILE_SIZE_PX));
   assert.equal(viewScale(1280, 720), 1280 / (MAP.VIEWPORT_WIDTH_TILES * MAP.TILE_SIZE_PX));

@@ -32,13 +32,16 @@ import { tickNoiseDecay } from './noise.js';
  * @returns {boolean} false when the clock ran out. The level is over and the
  *   caller must stop the frame there.
  */
-export function tickClock(clockState, dt){
+export function tickClock(clockState, dt) {
   clockState.time += dt;
   tickNoiseDecay(clockState, dt);
 
   clockState.clock = Math.max(0, clockState.clock - dt);
-  if (clockState.clock <= 0){ emit(EVENT.clockOut); return false; }
-  if (clockState.clock <= 30 && !clockState.clockAnnounced){
+  if (clockState.clock <= 0) {
+    emit(EVENT.clockOut);
+    return false;
+  }
+  if (clockState.clock <= 30 && !clockState.clockAnnounced) {
     clockState.clockAnnounced = true;
     const msg = hasOpenLeaks(clockState)
       ? 'THIRTY SECONDS \u2014 SEAL THE LEAK, THEN THE DOOR'

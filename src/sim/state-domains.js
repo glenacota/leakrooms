@@ -23,7 +23,8 @@ export function createLevelState(level, floorNum, seed) {
 
   // Index of all wall tiles in row order (for vision cone)
   const wallIdx = [];
-  for (let i = 0; i < MAP.WIDTH_TILES * MAP.HEIGHT_TILES; i++) if (grid[i] === TILE_TYPES.WALL) wallIdx.push(i);
+  for (let i = 0; i < MAP.WIDTH_TILES * MAP.HEIGHT_TILES; i++)
+    if (grid[i] === TILE_TYPES.WALL) wallIdx.push(i);
 
   return {
     floor: floorNum,
@@ -33,11 +34,11 @@ export function createLevelState(level, floorNum, seed) {
     inB,
     los,
     rooms: level.rooms,
-    exitTiles: level.exit.map(e => ({ ...e })),
+    exitTiles: level.exit.map((e) => ({ ...e })),
     fixtures: level.fixtures,
-    batteries: level.batteries.map(b => ({ ...b })),
-    notes: level.notes.map(n => ({ ...n })),
-    loreRng: mulberry32((seed ^ 0x4B7F) + floorNum * 173),
+    batteries: level.batteries.map((b) => ({ ...b })),
+    notes: level.notes.map((n) => ({ ...n })),
+    loreRng: mulberry32((seed ^ 0x4b7f) + floorNum * 173),
     lightArr: level.lightArr,
     wallIdx: Int32Array.from(wallIdx),
     regionOf: level.regionOf,
@@ -53,7 +54,7 @@ export function createLevelState(level, floorNum, seed) {
  * atLeak says whether the plumber is standing at a standing spot.
  */
 export function createLeakState(level) {
-  const leaks = level.leaks.map(L => ({ ...L, sparkT:0 }));
+  const leaks = level.leaks.map((L) => ({ ...L, sparkT: 0 }));
   return {
     leaks,
     openLeaks: level.leaks.length,
@@ -71,7 +72,16 @@ export function createLeakState(level) {
  */
 export function createPlumberState(level) {
   return {
-    plumber: { x: level.spawn.x, y: level.spawn.y, face: -Math.PI / 2, stepT: 0, stepDur: 0.46, moving: false, stamina: MOVEMENT.SPRINT_STAMINA_SECONDS, sprinting:false },
+    plumber: {
+      x: level.spawn.x,
+      y: level.spawn.y,
+      face: -Math.PI / 2,
+      stepT: 0,
+      stepDur: 0.46,
+      moving: false,
+      stamina: MOVEMENT.SPRINT_STAMINA_SECONDS,
+      sprinting: false,
+    },
     batt: BATTERY.MAX_CHARGE,
     radar: false,
     radarRattleT: 0,
@@ -87,12 +97,12 @@ export function createLifeformState(level, seed, floorNum) {
   // Use a dedicated RNG stream for lifeform placement, separate from the layout RNG.
   // This makes the cast reproducible on retry regardless of how much the layout
   // RNG was consumed during level generation. The constants are arbitrary but fixed.
-  const lifeformRng = mulberry32((seed ^ 0xC01) + floorNum * 131);
+  const lifeformRng = mulberry32((seed ^ 0xc01) + floorNum * 131);
   return {
     lifeforms: spawnLifeforms(level, lifeformRng),
     seenBy: 0,
     nearest: 99,
-    arng: mulberry32((seed ^ 0xA6E27) + floorNum * 131),
+    arng: mulberry32((seed ^ 0xa6e27) + floorNum * 131),
   };
 }
 

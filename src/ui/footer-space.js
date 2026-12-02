@@ -8,7 +8,7 @@
 
 /* Starts the measurement. A no-op where there is no footer or no
    ResizeObserver (the headless harness). Called once from boot(). */
-export function initFooterSpace(){
+export function initFooterSpace() {
   const footer = document.getElementById('page-footer');
   const root = document.documentElement;
   if (!footer || !root || !root.style || typeof ResizeObserver === 'undefined') return;

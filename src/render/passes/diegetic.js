@@ -49,10 +49,9 @@ const SCOPE_TURN = 1.4;
 let scopeAngle = 0;
 
 // Moves a fade value toward its target at the fade-in or fade-out speed.
-function fade(a, on, dt){
-  return on ? Math.min(1, a + dt/FADE_IN) : Math.max(0, a - dt/FADE_OUT);
+function fade(a, on, dt) {
+  return on ? Math.min(1, a + dt / FADE_IN) : Math.max(0, a - dt / FADE_OUT);
 }
-
 
 /**
  * Draws the battery and stamina meters beside the plumber.
@@ -60,8 +59,8 @@ function fade(a, on, dt){
  *
  * @param {object} rc - the render frame context.
  */
-export function diegetic(rc){
-  const {p} = rc;
+export function diegetic(rc) {
+  const { p } = rc;
   if (!p) return;
 
   const batt = G.batt || 0;
@@ -74,32 +73,32 @@ export function diegetic(rc){
   staminaAlpha = fade(staminaAlpha, showStamina, rc.dt);
 
   // The scope's line only turns while the radar is on.
-  if (radar) scopeAngle = (scopeAngle + rc.dt*TAU/SCOPE_TURN) % TAU;
+  if (radar) scopeAngle = (scopeAngle + (rc.dt * TAU) / SCOPE_TURN) % TAU;
 
   if (battAlpha <= 0 && staminaAlpha <= 0) return;
 
   /* Smoothed position, the same interpolation the actors pass uses, so the
      ring stays locked to the plumber's drawn figure rather than snapping. */
   const al = simAlpha;
-  const px = p.px + (p.x - p.px)*al;
-  const py = p.py + (p.y - p.py)*al;
+  const px = p.px + (p.x - p.px) * al;
+  const py = p.py + (p.y - p.py) * al;
 
-  const by = (py - BATT_Y)*MAP.TILE_SIZE_PX;
-  const bx = (px + SIDE)*MAP.TILE_SIZE_PX;
+  const by = (py - BATT_Y) * MAP.TILE_SIZE_PX;
+  const bx = (px + SIDE) * MAP.TILE_SIZE_PX;
 
   ctx.save();
   /* The pass runs after post(), which leaves the context in device space, so
      the world transform is set up here, and only when something is drawn. */
-  ctx.setTransform(SCALE,0,0,SCALE,0,0);
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.translate(rc.tx, rc.ty);
   ctx.globalCompositeOperation = 'source-over';
-  if (battAlpha > 0){
+  if (battAlpha > 0) {
     ctx.globalAlpha = battAlpha * HUD_OPACITY;
     drawBatteryMeter(ctx, bx, by, batt, radar, scopeAngle);
   }
-  if (staminaAlpha > 0){
+  if (staminaAlpha > 0) {
     ctx.globalAlpha = staminaAlpha * HUD_OPACITY;
-    drawStaminaMeter(ctx, (px - SIDE)*MAP.TILE_SIZE_PX, by, stamina);
+    drawStaminaMeter(ctx, (px - SIDE) * MAP.TILE_SIZE_PX, by, stamina);
   }
   ctx.restore();
 }

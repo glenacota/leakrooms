@@ -10,7 +10,9 @@ import { loadGame } from '../helpers/harness.js';
 const { A, G } = await loadGame();
 A.setHeadless(true, false);
 const W = 76;
-const run = (secs) => { for (let i = 0; i < secs * 4; i++) A.tickFlood(0.25); };
+const run = (secs) => {
+  for (let i = 0; i < secs * 4; i++) A.tickFlood(0.25);
+};
 
 /* How far inside the water a tile is, measured by the leak whose front reaches
    it most deeply. Negative means no leak reaches the tile. */
@@ -36,11 +38,17 @@ function floorWithTwoLeaks() {
 test('sealing one of two pipes dries only the water it alone was feeding', () => {
   floorWithTwoLeaks();
   run(60);
-  const a = 0, b = 1;
-  const LA = G.leaks[a], LB = G.leaks[b];
+  const a = 0,
+    b = 1;
+  const LA = G.leaks[a],
+    LB = G.leaks[b];
   assert.ok(!LA.fixed && !LB.fixed, 'both pipes must start open');
-  const spotA = LA.sy * W + LA.sx, spotB = LB.sy * W + LB.sx;
-  assert.ok(G.wetArr[spotA] > 0.5 && G.wetArr[spotB] > 0.5, 'both standing spots should be wet before the seal');
+  const spotA = LA.sy * W + LA.sx,
+    spotB = LB.sy * W + LB.sx;
+  assert.ok(
+    G.wetArr[spotA] > 0.5 && G.wetArr[spotB] > 0.5,
+    'both standing spots should be wet before the seal'
+  );
 
   const wetBefore = new Set();
   for (let i = 0; i < W * W; i++) if (G.grid[i] === 1 && G.wetArr[i] > 0.5) wetBefore.add(i);
@@ -52,18 +60,29 @@ test('sealing one of two pipes dries only the water it alone was feeding', () =>
      WATER.TILE_FALL_SECONDS pace of a single tile. Measured over one second so the front is
      still moving. */
   const f0 = G.leakFront[a];
-  assert.ok(f0 > 3, `the sealed pipe's front is only ${f0.toFixed(2)} tiles out; the window cannot measure a rate`);
+  assert.ok(
+    f0 > 3,
+    `the sealed pipe's front is only ${f0.toFixed(2)} tiles out; the window cannot measure a rate`
+  );
   run(1);
   const drop = f0 - G.leakFront[a];
-  assert.ok(Math.abs(drop - 1 / A.LEAK.RETREAT_SECONDS_PER_TILE) < 0.01,
-    `the sealed front receded ${drop.toFixed(3)} tiles in 1s, want ${(1 / A.LEAK.RETREAT_SECONDS_PER_TILE).toFixed(3)}`);
+  assert.ok(
+    Math.abs(drop - 1 / A.LEAK.RETREAT_SECONDS_PER_TILE) < 0.01,
+    `the sealed front receded ${drop.toFixed(3)} tiles in 1s, want ${(1 / A.LEAK.RETREAT_SECONDS_PER_TILE).toFixed(3)}`
+  );
 
   run(60);
 
   /* The open pipe still floods its own standing spot. */
-  assert.ok(G.wetArr[spotB] > 0.5, 'the open pipe\'s standing spot dried, but its pipe is still open');
+  assert.ok(
+    G.wetArr[spotB] > 0.5,
+    "the open pipe's standing spot dried, but its pipe is still open"
+  );
   /* The sealed pipe's standing spot is dry: nothing reaches it any more. */
-  assert.ok(G.wetArr[spotA] < 0.05, `the sealed pipe's standing spot is still at ${G.wetArr[spotA].toFixed(2)}`);
+  assert.ok(
+    G.wetArr[spotA] < 0.05,
+    `the sealed pipe's standing spot is still at ${G.wetArr[spotA].toFixed(2)}`
+  );
   assert.ok(G.floodCover > 0, 'the open pipe should keep the floor partly flooded');
 
   /* Some water really did go: a tile that was wet before the seal and that no
@@ -75,10 +94,12 @@ test('sealing one of two pipes dries only the water it alone was feeding', () =>
   /* The whole floor agrees with the fronts. A tile no front reaches must be
      dry, not stranded at a partial wetness. A tile well inside a front must be
      wet. */
-  let stranded = 0, missing = 0;
+  let stranded = 0,
+    missing = 0;
   for (let i = 0; i < W * W; i++) {
     if (G.grid[i] !== 1) continue;
-    const m = margin(i), w = G.wetArr[i];
+    const m = margin(i),
+      w = G.wetArr[i];
     if (m < 0 && w > 0.05) stranded++;
     if (m >= 3 && w < 0.5) missing++;
   }

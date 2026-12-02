@@ -12,35 +12,51 @@ import { tickBattery, tickMovement } from './plumber.js';
 import { soundBearing } from './noise.js';
 
 // The spacing keeps wandering restrained, searching noticeable, and hunting unmistakable.
-const DRONE_ALERTNESS = Object.freeze({ RISING:0.25, WALK:0, SEARCH:0.55, HUNT:1 });
+const DRONE_ALERTNESS = Object.freeze({ RISING: 0.25, WALK: 0, SEARCH: 0.55, HUNT: 1 });
 
 /* The mix. Sends the audio levels for this frame: the lifeform drone, the noise
    bed (the HUD's noise bar, so the speakers and the meter agree), and the leak
    bed (the leaks' total noise, quieter with distance). */
-export function tickAudio(state){
-  const prox = Math.max(0, 1 - state.nearest/13);
+export function tickAudio(state) {
+  const prox = Math.max(0, 1 - state.nearest / 13);
   const p = state.plumber;
-  let nearestLifeform = null, lifeformDist = Infinity;
-  for (const lf of state.lifeforms){
-    if (lf.state==='DORMANT' || lf.rise<=0.5) continue;
-    const d = Math.hypot(lf.x-p.x, lf.y-p.y);
-    if (d < lifeformDist){ nearestLifeform=lf; lifeformDist=d; }
+  let nearestLifeform = null,
+    lifeformDist = Infinity;
+  for (const lf of state.lifeforms) {
+    if (lf.state === 'DORMANT' || lf.rise <= 0.5) continue;
+    const d = Math.hypot(lf.x - p.x, lf.y - p.y);
+    if (d < lifeformDist) {
+      nearestLifeform = lf;
+      lifeformDist = d;
+    }
   }
   const lifeformBearing = nearestLifeform
     ? soundBearing(state.grid, p, nearestLifeform.x, nearestLifeform.y)
-    : {pan:0,walls:0};
-  const alertness = nearestLifeform ? (DRONE_ALERTNESS[nearestLifeform.state]||0) : 0;
-  emit(EVENT.sfx, 'drone', prox * (0.35 + state.seenBy*0.65),
-    lifeformBearing.pan, lifeformBearing.walls, alertness);
+    : { pan: 0, walls: 0 };
+  const alertness = nearestLifeform ? DRONE_ALERTNESS[nearestLifeform.state] || 0 : 0;
+  emit(
+    EVENT.sfx,
+    'drone',
+    prox * (0.35 + state.seenBy * 0.65),
+    lifeformBearing.pan,
+    lifeformBearing.walls,
+    alertness
+  );
   // The noise bed follows the loudest thing in earshot, which is the number the bar shows. The yellow fill on the bar is only the player's own share.
   // Ambient mix only: running raises footsteps, not the bed.
-  emit(EVENT.sfx, 'noiseFloor', Math.max(state.ambientNoise, state.leakTotal)/NOISE.FULL_SCALE);
+  emit(EVENT.sfx, 'noiseFloor', Math.max(state.ambientNoise, state.leakTotal) / NOISE.FULL_SCALE);
   const nearestLeak = nearestOpenLeak(state, p.x, p.y);
   const leakBearing = nearestLeak
-    ? soundBearing(state.grid, p, nearestLeak.leak.sx+0.5, nearestLeak.leak.sy+0.5)
-    : {pan:0,walls:0};
-  emit(EVENT.sfx, 'leakBed', state.leakTotal/NOISE.FULL_SCALE, state.leakDist,
-    leakBearing.pan, leakBearing.walls);
+    ? soundBearing(state.grid, p, nearestLeak.leak.sx + 0.5, nearestLeak.leak.sy + 0.5)
+    : { pan: 0, walls: 0 };
+  emit(
+    EVENT.sfx,
+    'leakBed',
+    state.leakTotal / NOISE.FULL_SCALE,
+    state.leakDist,
+    leakBearing.pan,
+    leakBearing.walls
+  );
 }
 
 /**
@@ -59,7 +75,7 @@ export function tickAudio(state){
  * @param {object} state - the aggregate floor state (G)
  * @param {number} dt - seconds since the last step.
  */
-export function update(state, dt){
+export function update(state, dt) {
   /* state.ended is cleared at the start of every step. lose() sets it part way
      through a step, and the two checks below read it to stop the rest of THAT
      step. It is not what stops the world: the loop stops stepping as soon as
@@ -75,12 +91,15 @@ export function update(state, dt){
      from. */
   state.plumber.px = state.plumber.x;
   state.plumber.py = state.plumber.y;
-  for (const lf of state.lifeforms){ lf.px = lf.x; lf.py = lf.y; }
+  for (const lf of state.lifeforms) {
+    lf.px = lf.x;
+    lf.py = lf.y;
+  }
   if (!tickClock(state, dt)) return;
   tickBattery(state, state.plumber, state.batteries, dt);
   const mv = tickMovement(state.plumber, state.grid, state, dt);
   if (mv.sprinting && dt > 0) emit(EVENT.sprint, state.floor);
-  state.wet = mv.wet;                  // the tile the plumber is standing on now
+  state.wet = mv.wet; // the tile the plumber is standing on now
 
   /* Room-scoped light. It runs AFTER movement, so the room you just walked into
      lights up this frame. Run before movement, it would lag a frame behind and
@@ -94,8 +113,11 @@ export function update(state, dt){
      The whole block is skipped when the tests switch vision off. state.scopeDirty is
      left alone on purpose: it is pending work, so the first frame after vision
      comes back recombines whatever the crossfade moved in the meantime. */
-  if (state.wantVision){
-    if (traceViewCone(state, state.plumber, state.radar, false) || state.scopeDirty){ combineMask(state, state.plumber, state.radar); state.scopeDirty = false; }
+  if (state.wantVision) {
+    if (traceViewCone(state, state.plumber, state.radar, false) || state.scopeDirty) {
+      combineMask(state, state.plumber, state.radar);
+      state.scopeDirty = false;
+    }
     smoothMask(state, dt);
   }
 

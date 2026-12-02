@@ -35,13 +35,16 @@ let refreshSamples = [];
 const REFRESH_SAMPLES = 120;
 const REFRESH_TARGET_30 = 33.3;
 const REFRESH_TOLERANCE = 3;
-const REFRESH_FLOOR = 1000 / 60;   // 16.67 ms: 60 Hz, and the floor for 120 Hz too
+const REFRESH_FLOOR = 1000 / 60; // 16.67 ms: 60 Hz, and the floor for 120 Hz too
 
-let badRun = 0, goodRun = 0;
+let badRun = 0,
+  goodRun = 0;
 let lastMark = performance.now();
 
-function estimateRefresh(){
-  const at30 = refreshSamples.filter(d => Math.abs(d - REFRESH_TARGET_30) <= REFRESH_TOLERANCE).length;
+function estimateRefresh() {
+  const at30 = refreshSamples.filter(
+    (d) => Math.abs(d - REFRESH_TARGET_30) <= REFRESH_TOLERANCE
+  ).length;
   refreshMs = at30 >= 0.8 * REFRESH_SAMPLES ? REFRESH_TARGET_30 : REFRESH_FLOOR;
   refreshSamples = null;
 }
@@ -54,7 +57,7 @@ function estimateRefresh(){
  * @param {number} now - frame timestamp in milliseconds.
  * @returns {'drop'|'raise'|null} what it did, for tests and callers.
  */
-export function adaptResolution(now){
+export function adaptResolution(now) {
   const frameMs = now - lastMark;
   lastMark = now;
   if (frameMs <= 0 || frameMs >= 1000) return null;
@@ -68,8 +71,8 @@ export function adaptResolution(now){
      12 ms raise). While estimating we suspend the drop/raise decision, so a
      display capped at 30 fps is not mistaken for a slow machine during the
      first 120 frames. */
-  if (refreshSamples !== null){
-    if (STATE === 'play'){
+  if (refreshSamples !== null) {
+    if (STATE === 'play') {
       refreshSamples.push(frameMs);
       if (refreshSamples.length >= REFRESH_SAMPLES) estimateRefresh();
     }
@@ -79,27 +82,36 @@ export function adaptResolution(now){
   const dropThreshold = RENDER.SCALE_DROP_RATIO * (refreshMs || REFRESH_FLOOR);
   const recoverThreshold = RENDER.SCALE_RECOVER_RATIO * (refreshMs || REFRESH_FLOOR);
 
-  if (frameMsAvg > dropThreshold){
-    goodRun = 0; badRun++;
+  if (frameMsAvg > dropThreshold) {
+    goodRun = 0;
+    badRun++;
     /* Only while playing, in both directions. On the title screen and the
        cards the canvas is not drawn, and changing resolution there would
        rebuild the grain and the splash plan for nothing. */
-    if (badRun > RENDER.SCALE_BAD_FRAMES && renderScaleIdx < RENDER.SCALES.length-1 && STATE==='play'){
-      setRenderScaleIdx(renderScaleIdx+1);
-      badRun = 0; frameMsAvg = 16.7;      // measure again at the new size
+    if (
+      badRun > RENDER.SCALE_BAD_FRAMES &&
+      renderScaleIdx < RENDER.SCALES.length - 1 &&
+      STATE === 'play'
+    ) {
+      setRenderScaleIdx(renderScaleIdx + 1);
+      badRun = 0;
+      frameMsAvg = 16.7; // measure again at the new size
       resize();
       return 'drop';
     }
-  } else if (frameMsAvg < recoverThreshold){
-    badRun = 0; goodRun++;
-    if (goodRun > RENDER.SCALE_GOOD_FRAMES && renderScaleIdx > 0 && STATE==='play'){
-      setRenderScaleIdx(renderScaleIdx-1);
-      goodRun = 0; frameMsAvg = 16.7;
+  } else if (frameMsAvg < recoverThreshold) {
+    badRun = 0;
+    goodRun++;
+    if (goodRun > RENDER.SCALE_GOOD_FRAMES && renderScaleIdx > 0 && STATE === 'play') {
+      setRenderScaleIdx(renderScaleIdx - 1);
+      goodRun = 0;
+      frameMsAvg = 16.7;
       resize();
       return 'raise';
     }
   } else {
-    badRun = 0; goodRun = 0;
+    badRun = 0;
+    goodRun = 0;
   }
   return null;
 }
@@ -109,7 +121,7 @@ export function adaptResolution(now){
  *
  * @returns {number} average frame ms.
  */
-export function getFrameMsAvg(){
+export function getFrameMsAvg() {
   return frameMsAvg;
 }
 
@@ -118,17 +130,17 @@ export function getFrameMsAvg(){
  *
  * @returns {number|null} refresh ms, or null until the estimate exists.
  */
-export function getRefreshMs(){
+export function getRefreshMs() {
   return refreshMs;
 }
 
 /* Test-only: reset the adaptive state so scenarios are independent, since the
    refresh estimate is computed once from the first 120 play frames. */
-export function resetAdaptiveForTests(){
+export function resetAdaptiveForTests() {
   frameMsAvg = 16.7;
   refreshMs = null;
   refreshSamples = [];
-  badRun = 0; goodRun = 0;
+  badRun = 0;
+  goodRun = 0;
   lastMark = performance.now();
 }
-

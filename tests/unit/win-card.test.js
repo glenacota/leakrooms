@@ -6,7 +6,13 @@ import { readCss, readHtml } from '../helpers/src-text.js';
 
 const { A, els } = await loadGame();
 const report = {
-  sealed: 12, deaths: 2, noises: 17, floors: 5, time: 125.9, terms: 'RELAXED', parTime: 1200,
+  sealed: 12,
+  deaths: 2,
+  noises: 17,
+  floors: 5,
+  time: 125.9,
+  terms: 'RELAXED',
+  parTime: 1200,
   runHistory: [
     { floor: 0, sealed: 1, total: 1, clockLeft: 120, died: false },
     { floor: 1, sealed: 1, total: 2, clockLeft: 0, died: true },
@@ -30,19 +36,34 @@ test('win sheet reports totals, completed floors and itemized invoice', () => {
   assert.match(html, /Leaks sealed<\/th><td>12<\/td><td>100<\/td><td>1,200/);
   assert.match(html, /Floors secured<\/th><td>5<\/td><td>50<\/td><td>250/);
   assert.match(html, /Early-completion premium<\/th><td>1<\/td><td>269<\/td><td>269/);
-  assert.match(html, /<th scope="row" class="end-cost">Casualties Costs<\/th><td class="end-cost">2<\/td><td class="end-cost">150<\/td><td class="end-cost">−300/);
+  assert.match(
+    html,
+    /<th scope="row" class="end-cost">Casualties Costs<\/th><td class="end-cost">2<\/td><td class="end-cost">150<\/td><td class="end-cost">−300/
+  );
   assert.doesNotMatch(html, /Incomplete Deliverable Fee/);
-  assert.match(html, /<th scope="row" colspan="3"><span>TOTAL<\/span><\/th><td class="end-invoice-total"><span>1,419 ₵<\/span><\/td>/);
+  assert.match(
+    html,
+    /<th scope="row" colspan="3"><span>TOTAL<\/span><\/th><td class="end-invoice-total"><span>1,419 ₵<\/span><\/td>/
+  );
   assert.doesNotMatch(html.replace(/<[^>]+>/g, ' '), /\b(levels?|difficulty|fix(?:es|ing)?)\b/i);
 });
 
 test('invoice preserves a negative total and handles zero deaths', () => {
   A.STATE = 'win';
   emit('win', { ...report, sealed: 0, deaths: 8 });
-  assert.match(els['end-stats'].innerHTML, /TOTAL<\/span><\/th><td class="end-invoice-total"><span>−681 ₵<\/span>/);
+  assert.match(
+    els['end-stats'].innerHTML,
+    /TOTAL<\/span><\/th><td class="end-invoice-total"><span>−681 ₵<\/span>/
+  );
   emit('win', { ...report, deaths: 0 });
-  assert.match(els['end-stats'].innerHTML, /<th scope="row" class="end-cost">Casualties Costs<\/th><td class="end-cost">0<\/td><td class="end-cost">150<\/td><td class="end-cost">−0/);
-  assert.match(els['end-stats'].innerHTML, /TOTAL<\/span><\/th><td class="end-invoice-total"><span>1,719 ₵<\/span>/);
+  assert.match(
+    els['end-stats'].innerHTML,
+    /<th scope="row" class="end-cost">Casualties Costs<\/th><td class="end-cost">0<\/td><td class="end-cost">150<\/td><td class="end-cost">−0/
+  );
+  assert.match(
+    els['end-stats'].innerHTML,
+    /TOTAL<\/span><\/th><td class="end-invoice-total"><span>1,719 ₵<\/span>/
+  );
 });
 
 test('a new win returns the sheet to the top', () => {
@@ -69,7 +90,9 @@ test('play again returns to the Order tab before starting a new shift', () => {
 
 test('stamp sounds at the landing, or immediately for reduced motion', () => {
   const sounds = [];
-  const unsubscribe = on('sfx', name => { if (name === 'stamp') sounds.push(name); });
+  const unsubscribe = on('sfx', (name) => {
+    if (name === 'stamp') sounds.push(name);
+  });
   A.STATE = 'win';
   emit('win', report);
   assert.equal(sounds.length, 0);
@@ -98,5 +121,8 @@ test('win sheet scrolls with the existing button and has a static reduced-motion
   assert.match(css, /\.order\.end-paper\s*\{\s*display:block/);
   assert.match(win, /class="order-wrap end-wrap"/);
   assert.match(win, /class="order end-paper"/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.end-stamp\s*\{\s*animation:none/s);
+  assert.match(
+    css,
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.end-stamp\s*\{\s*animation:none/s
+  );
 });

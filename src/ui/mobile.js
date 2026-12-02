@@ -16,37 +16,46 @@ import { showScreen } from './dom.js';
 
 /* Handheld user agents. "Mobile" is what most phones send, "Android" without
    it is a tablet, and the rest are the older and the niche ones. */
-const HANDHELD = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Opera Mobi|Silk|Mobile/i;
+const HANDHELD =
+  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Opera Mobi|Silk|Mobile/i;
 
 /* The two halves of the check, kept pure so they can be tested without a
    device. */
-export function looksHandheld(userAgent){
+export function looksHandheld(userAgent) {
   return HANDHELD.test(String(userAgent || ''));
 }
 
 /* A phone is coarse and not fine. A touchscreen laptop is both, so it is left
    alone: it has a mouse and a keyboard, which is all the game asks for. */
-export function coarseWithoutFine(coarse, fine){
+export function coarseWithoutFine(coarse, fine) {
   return !!coarse && !fine;
 }
 
-function readUserAgent(){
+function readUserAgent() {
   try {
-    const nav = typeof navigator !== 'undefined' ? navigator
-              : (typeof window !== 'undefined' ? window.navigator : null);
+    const nav =
+      typeof navigator !== 'undefined'
+        ? navigator
+        : typeof window !== 'undefined'
+          ? window.navigator
+          : null;
     return String((nav && nav.userAgent) || '');
-  } catch { return ''; }
+  } catch {
+    return '';
+  }
 }
 
-function readPointerCapabilities(){
+function readPointerCapabilities() {
   try {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
-      return { coarse:false, fine:false };
+      return { coarse: false, fine: false };
     return {
       coarse: window.matchMedia('(pointer: coarse)').matches,
-      fine:   window.matchMedia('(pointer: fine)').matches,
+      fine: window.matchMedia('(pointer: fine)').matches,
     };
-  } catch { return { coarse:false, fine:false }; }
+  } catch {
+    return { coarse: false, fine: false };
+  }
 }
 
 /* The decision, kept pure so every case can be tested. A handheld can play when
@@ -57,33 +66,40 @@ function readPointerCapabilities(){
      'desktop'  play with the keyboard
      'touch'    play with the touch layer
      'blocked'  show the notice */
-export function gateVerdict(userAgentString, supportsPointerEvents, hasCoarsePointer, hasFinePointer){
-  const isHandheld = looksHandheld(userAgentString)
-    || coarseWithoutFine(hasCoarsePointer, hasFinePointer);
+export function gateVerdict(
+  userAgentString,
+  supportsPointerEvents,
+  hasCoarsePointer,
+  hasFinePointer
+) {
+  const isHandheld =
+    looksHandheld(userAgentString) || coarseWithoutFine(hasCoarsePointer, hasFinePointer);
   if (!isHandheld) return 'desktop';
   return supportsPointerEvents && hasCoarsePointer ? 'touch' : 'blocked';
 }
 
-export function mobileVerdict(){
+export function mobileVerdict() {
   const pointerCapabilities = readPointerCapabilities();
-  const supportsPointerEvents = typeof window !== 'undefined'
-    && typeof window.PointerEvent === 'function';
+  const supportsPointerEvents =
+    typeof window !== 'undefined' && typeof window.PointerEvent === 'function';
   return gateVerdict(
     readUserAgent(),
     supportsPointerEvents,
     pointerCapabilities.coarse,
-    pointerCapabilities.fine,
+    pointerCapabilities.fine
   );
 }
 
 /* Whether the notice owns the screen. The key handler reads this and does
    nothing, so no key can walk past the card. */
 let mobileNoticeActive = false;
-export function isMobileBlocked(){ return mobileNoticeActive; }
+export function isMobileBlocked() {
+  return mobileNoticeActive;
+}
 
 /* Swaps the riser for the notice. Called once, from boot, for a handheld that
    cannot run the touch layer. */
-export function showMobileNotice(){
+export function showMobileNotice() {
   mobileNoticeActive = true;
   showScreen('mobile');
 }

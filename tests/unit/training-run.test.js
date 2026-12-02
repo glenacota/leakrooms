@@ -3,14 +3,28 @@ import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
 import { FLOOR_CLOCK, REPAIR_TIME } from '../../src/config/tuning.js';
 import { setOption } from '../../src/settings/store.js';
-import { caught, doorCycled, floorIdx, lives, outOfTime, STATE, isTraining, setTraining } from '../../src/game/run.js';
-import { currentStepId, exitTraining, startTraining, tickTraining } from '../../src/game/training.js';
+import {
+  caught,
+  doorCycled,
+  floorIdx,
+  lives,
+  outOfTime,
+  STATE,
+  isTraining,
+  setTraining,
+} from '../../src/game/run.js';
+import {
+  currentStepId,
+  exitTraining,
+  startTraining,
+  tickTraining,
+} from '../../src/game/training.js';
 import { on, EVENT } from '../../src/util/events.js';
 
-globalThis.location = { search:'?input=touch' };
+globalThis.location = { search: '?input=touch' };
 const { G } = await loadGame();
 
-function seen(eventName){
+function seen(eventName) {
   const hits = [];
   on(eventName, (...args) => hits.push(args));
   return hits;
@@ -82,7 +96,7 @@ test('walking six tiles completes the move lesson and opens the sprint lesson', 
   // The card must stay up for MIN_SHOW_SECONDS before the lesson can complete.
   for (let i = 0; i < 100; i++) tickTraining(1 / 60);
   // Small steps, as the real plumber moves: a teleport would not count as walking.
-  for (let i = 0; i < 14; i++){
+  for (let i = 0; i < 14; i++) {
     G.plumber.x += 0.5;
     tickTraining(1 / 60);
   }
@@ -92,7 +106,7 @@ test('walking six tiles completes the move lesson and opens the sprint lesson', 
 
 test('a lesson cannot complete before its card has been up for MIN_SHOW_SECONDS', () => {
   startTraining();
-  for (let i = 0; i < 14; i++){
+  for (let i = 0; i < 14; i++) {
     G.plumber.x += 0.5;
     tickTraining(1 / 60);
   }

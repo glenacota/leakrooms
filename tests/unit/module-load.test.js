@@ -23,7 +23,10 @@ import { loadGame } from '../helpers/harness.js';
    render/textures.js touch `document` at module scope, and ui/hud.js reads the
    HUD table while it loads. */
 let scheduledFrames = 0;
-global.requestAnimationFrame = ()=>{ scheduledFrames++; return 0; };
+global.requestAnimationFrame = () => {
+  scheduledFrames++;
+  return 0;
+};
 const { A } = await loadGame();
 const bootScheduledFrames = scheduledFrames;
 
@@ -36,8 +39,8 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const DIRS = ['src'];
 const ENTRY = 'src/main.js';
 
-function walk(dir, out){
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })){
+function walk(dir, out) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p, out);
     else if (e.name.endsWith('.js')) out.push(path.relative(ROOT, p));
@@ -46,7 +49,7 @@ function walk(dir, out){
 }
 
 const files = [];
-for (const d of DIRS){
+for (const d of DIRS) {
   const abs = path.join(ROOT, d);
   if (fs.existsSync(abs)) walk(abs, files);
 }
@@ -54,25 +57,31 @@ files.push(ENTRY);
 files.sort();
 
 /* Every relative import in a module, resolved to a repo-relative path. */
-function importsOf(file){
+function importsOf(file) {
   const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
   const out = new Set();
-  for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)[\s\S]*?from\s+'(\.[^']+)'/g)){
+  for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)[\s\S]*?from\s+'(\.[^']+)'/g)) {
     out.add(path.relative(ROOT, path.resolve(path.dirname(path.join(ROOT, file)), m[1])));
   }
   return [...out];
 }
 
-const graph = new Map(files.map(f => [f, importsOf(f)]));
+const graph = new Map(files.map((f) => [f, importsOf(f)]));
 
 test('every production module loads', async () => {
   const broken = [];
-  for (const f of files){
-    try { await import(pathToFileURL(path.join(ROOT, f)).href); }
-    catch (e){ broken.push(`${f} :: ${e.message}`); }
+  for (const f of files) {
+    try {
+      await import(pathToFileURL(path.join(ROOT, f)).href);
+    } catch (e) {
+      broken.push(`${f} :: ${e.message}`);
+    }
   }
-  assert.deepEqual(broken, [],
-    `module(s) failed to load — an import names something the target does not export:\n  ${broken.join('\n  ')}`);
+  assert.deepEqual(
+    broken,
+    [],
+    `module(s) failed to load — an import names something the target does not export:\n  ${broken.join('\n  ')}`
+  );
 });
 
 test('only the composition root imports the entry point', () => {
@@ -80,16 +89,22 @@ test('only the composition root imports the entry point', () => {
     .filter(([f]) => f !== ENTRY)
     .filter(([, deps]) => deps.includes(ENTRY))
     .map(([f]) => f);
-  assert.deepEqual(offenders, [],
-    `these import the entry point, which makes it a leaf instead of a root:\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `these import the entry point, which makes it a leaf instead of a root:\n  ${offenders.join('\n  ')}`
+  );
 });
 
 test('the module graph has no cycles', () => {
   const found = [];
   const visit = (node, path) => {
     const at = path.indexOf(node);
-    if (at >= 0){ found.push([...path.slice(at), node].join(' -> ')); return; }
-    for (const dep of graph.get(node) || []){
+    if (at >= 0) {
+      found.push([...path.slice(at), node].join(' -> '));
+      return;
+    }
+    for (const dep of graph.get(node) || []) {
       if (graph.has(dep)) visit(dep, [...path, node]);
     }
   };

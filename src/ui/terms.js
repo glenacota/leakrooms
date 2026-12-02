@@ -20,7 +20,7 @@ import { DIFFICULTIES } from '../config/presets.js';
 
 /* Turns seconds into words for the field manual: 240 is "4 minutes", 150 is
    "2 minutes 30 seconds". */
-export function proseClock(seconds){
+export function proseClock(seconds) {
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = Math.round(seconds % 60);
   const minuteText = minutes ? `${minutes} minute${minutes === 1 ? '' : 's'}` : '';
@@ -31,14 +31,14 @@ export function proseClock(seconds){
 }
 
 // A clock as the HUD writes it: 150 is "2:30".
-function clockWords(seconds){
+function clockWords(seconds) {
   return `${seconds / 60} min`;
 }
 
 /* Writes the current terms into every place that shows them: the note under
    the chooser, the pause page, and the clock and seal times in the field
    manual. */
-export function paintTerms(){
+export function paintTerms() {
   const terms = currentTerms();
   const setText = (id, text) => {
     const element = document.getElementById(id);
@@ -46,8 +46,10 @@ export function paintTerms(){
   };
   setText('pause-terms', terms.label);
   setText('manual-repair', `${terms.repairTime} sec`);
-  setText('note-difficulty',
-    `${terms.lives} crew member${terms.lives === 1 ? '' : 's'} \u00b7 ${clockWords(terms.clock)} air supply per floor \u00b7 ${terms.repairTime} sec to seal a leak`);
+  setText(
+    'note-difficulty',
+    `${terms.lives} crew member${terms.lives === 1 ? '' : 's'} \u00b7 ${clockWords(terms.clock)} air supply per floor \u00b7 ${terms.repairTime} sec to seal a leak`
+  );
 }
 
 /**
@@ -57,10 +59,10 @@ export function paintTerms(){
  * @param {KeyboardEvent} e
  * @returns {boolean} true if the key was one of the chooser's.
  */
-export function handleTermsKey(event){
+export function handleTermsKey(event) {
   const difficultyKeys = Object.keys(DIFFICULTIES);
   const selectedIndex = Number(event.key) - 1;
-  if (/^[1-9]$/.test(event.key) && selectedIndex < difficultyKeys.length){
+  if (/^[1-9]$/.test(event.key) && selectedIndex < difficultyKeys.length) {
     setOption('difficulty', difficultyKeys[selectedIndex]);
     event.preventDefault();
     return true;

@@ -26,17 +26,16 @@ const SCREEN_FOR_STATE = Object.freeze({
   win: 'win',
 });
 
-function showStateScreen(state){
-  if (state === null){
+function showStateScreen(state) {
+  if (state === null) {
     hideScreens();
     return;
   }
-  if (!Object.hasOwn(SCREEN_FOR_STATE, state))
-    throw new RangeError(`Unknown run state: ${state}`);
+  if (!Object.hasOwn(SCREEN_FOR_STATE, state)) throw new RangeError(`Unknown run state: ${state}`);
   /* The death card waits for the catch beat; revealDeath() shows it later. */
   if (state === 'dead' && catchPresenting()) return;
   // A pause in training has its own screen: no binder, no run numbers.
-  if (state === 'pause' && isTraining()){
+  if (state === 'pause' && isTraining()) {
     paintTrainingPause();
     showScreen('training-pause');
     return;
@@ -46,7 +45,7 @@ function showStateScreen(state){
 }
 
 /* Wires the screen listener: maps each run state to its overlay screen. */
-export function bindScreen(){
+export function bindScreen() {
   on(EVENT.screen, showStateScreen);
 }
 
@@ -54,10 +53,10 @@ export const SHIFT_TABS = ['order', 'manual', 'settings'];
 export const PAUSE_TABS = ['run', 'manual', 'settings'];
 export const BINDER_MODES = ['shift', 'pause'];
 
-export let binderMode = 'shift';        // 'shift' | 'pause'
+export let binderMode = 'shift'; // 'shift' | 'pause'
 export let binderTab = 'order';
 
-const tabsFor = mode => {
+const tabsFor = (mode) => {
   if (!BINDER_MODES.includes(mode)) throw new RangeError(`Unknown binder mode: ${mode}`);
   return mode === 'pause' ? PAUSE_TABS : SHIFT_TABS;
 };
@@ -68,7 +67,7 @@ const tabsFor = mode => {
  * @param {'shift'|'pause'} mode
  * @param {string} [tab] first tab of the mode when omitted or not valid there
  */
-export function openBinder(mode, tab){
+export function openBinder(mode, tab) {
   tabsFor(mode);
   binderMode = mode;
   const screen = document.getElementById('screen-binder');
@@ -84,7 +83,7 @@ export function openBinder(mode, tab){
  *
  * @param {string} [tab]
  */
-export function setBinderTab(tab){
+export function setBinderTab(tab) {
   const modeTabs = tabsFor(binderMode);
   const leavingSettings = binderTab === 'settings' && tab !== 'settings';
   binderTab = modeTabs.includes(tab) ? tab : modeTabs[0];
@@ -92,7 +91,7 @@ export function setBinderTab(tab){
   disarmReset();
   for (const page of document.querySelectorAll('[data-binder-page]'))
     page.hidden = page.dataset.binderPage !== binderTab;
-  for (const tabElement of document.querySelectorAll('[data-binder-tab]')){
+  for (const tabElement of document.querySelectorAll('[data-binder-tab]')) {
     const isSelected = tabElement.dataset.binderTab === binderTab;
     tabElement.setAttribute('aria-selected', String(isSelected));
     tabElement.tabIndex = isSelected ? 0 : -1;
@@ -101,7 +100,7 @@ export function setBinderTab(tab){
 }
 
 /** Turns one tab left (-1) or right (+1), wrapping at the ends. @param {number} delta */
-export function stepBinderTab(delta){
+export function stepBinderTab(delta) {
   const modeTabs = tabsFor(binderMode);
   const currentIndex = Math.max(0, modeTabs.indexOf(binderTab));
   setBinderTab(modeTabs[(currentIndex + delta + modeTabs.length) % modeTabs.length]);

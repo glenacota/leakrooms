@@ -19,8 +19,9 @@ const SKIP = new Set(['helpers', 'fixtures']);
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(p, out); }
-    else if (e.name.endsWith('.js')) out.push(p);
+    if (e.isDirectory()) {
+      if (!SKIP.has(e.name)) walk(p, out);
+    } else if (e.name.endsWith('.js')) out.push(p);
   }
   return out;
 }
@@ -35,7 +36,9 @@ function count(src, re) {
 
 /* This file names softAssert() in its own test titles, so it is not scanned. */
 const SELF = fileURLToPath(import.meta.url);
-const FILES = walk(TESTS).filter(f => f !== SELF).sort();
+const FILES = walk(TESTS)
+  .filter((f) => f !== SELF)
+  .sort();
 
 test('every test file calls done() for each softAssert() collector', () => {
   const offenders = [];
@@ -47,10 +50,17 @@ test('every test file calls done() for each softAssert() collector', () => {
       offenders.push(`${path.relative(ROOT, f)}: ${created} softAssert() but ${done} done()`);
     }
   }
-  assert.deepEqual(offenders, [], `add done() to the test that owns each collector:\n${offenders.join('\n')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `add done() to the test that owns each collector:\n${offenders.join('\n')}`
+  );
 });
 
 test('the scan finds collectors, so the walk is not silently empty', () => {
-  const total = FILES.reduce((n, f) => n + count(stripComments(fs.readFileSync(f, 'utf8')), /\bsoftAssert\(\)/g), 0);
+  const total = FILES.reduce(
+    (n, f) => n + count(stripComments(fs.readFileSync(f, 'utf8')), /\bsoftAssert\(\)/g),
+    0
+  );
   assert.ok(total > 0, 'found no softAssert() calls; the file walk may be broken');
 });

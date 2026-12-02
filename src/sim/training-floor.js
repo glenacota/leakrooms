@@ -12,7 +12,7 @@ import { TRAINING } from '../config/training.js';
  *
  * @returns {object} a level compatible with genLevel and genCompactFloor.
  */
-export function genTrainingFloor(){
+export function genTrainingFloor() {
   const { width, height, partitionX, partitionWidth, gapRows } = TRAINING.ROOM;
   // Centred on the map, the same way the compact floor is placed.
   const rx = Math.floor((MAP.WIDTH_TILES - width) / 2);
@@ -23,9 +23,9 @@ export function genTrainingFloor(){
     for (let x = rx; x < rx + width; x++) grid[y * MAP.WIDTH_TILES + x] = TILE_TYPES.FLOOR;
 
   // Raise the partition, leaving the gap rows open.
-  for (let row = 0; row < height; row++){
+  for (let row = 0; row < height; row++) {
     if (gapRows.includes(row)) continue;
-    for (let dx = 0; dx < partitionWidth; dx++){
+    for (let dx = 0; dx < partitionWidth; dx++) {
       grid[(ry + row) * MAP.WIDTH_TILES + rx + partitionX + dx] = TILE_TYPES.WALL;
     }
   }
@@ -35,8 +35,26 @@ export function genTrainingFloor(){
   const eastRoom = { rx: eastStart, ry, rw: rx + width - eastStart, rh: height };
 
   // Leaks sit in the north wall. The standing spot is the floor tile just inside it.
-  const leakA = { x: rx + TRAINING.LEAK_A_X, y: ry - 1, sx: rx + TRAINING.LEAK_A_X, sy: ry, fixed: false, repair: 0, fixedAt: 0, room: westRoom };
-  const leakB = { x: rx + TRAINING.LEAK_B_X, y: ry - 1, sx: rx + TRAINING.LEAK_B_X, sy: ry, fixed: false, repair: 0, fixedAt: 0, room: eastRoom };
+  const leakA = {
+    x: rx + TRAINING.LEAK_A_X,
+    y: ry - 1,
+    sx: rx + TRAINING.LEAK_A_X,
+    sy: ry,
+    fixed: false,
+    repair: 0,
+    fixedAt: 0,
+    room: westRoom,
+  };
+  const leakB = {
+    x: rx + TRAINING.LEAK_B_X,
+    y: ry - 1,
+    sx: rx + TRAINING.LEAK_B_X,
+    sy: ry,
+    fixed: false,
+    repair: 0,
+    fixedAt: 0,
+    room: eastRoom,
+  };
 
   const spawn = { x: rx + TRAINING.SPAWN.x, y: ry + TRAINING.SPAWN.y };
   const exit = [{ x: rx + TRAINING.DOOR_X, y: ry - 1, open: 0, facing: 'S' }];

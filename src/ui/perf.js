@@ -16,11 +16,14 @@ let overlayElement = null;
 let updateInterval = null;
 let lastRenderedText = '';
 
-function locationHasPerf(){
+function locationHasPerf() {
   try {
-    const loc = typeof document !== 'undefined' && document.location ? document.location : undefined;
+    const loc =
+      typeof document !== 'undefined' && document.location ? document.location : undefined;
     return !!loc && loc.search.includes('perf=1');
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -30,41 +33,41 @@ function locationHasPerf(){
  * @param {HTMLElement} [element] - the readout element; defaults to #perf in the DOM.
  * @returns {Function|null} a cleanup that stops the update interval, or null.
  */
-export function initPerf(element){
+export function initPerf(element) {
   if (updateInterval) return null;
   if (!locationHasPerf()) return null;
   overlayElement = element || document.getElementById('perf');
   if (!overlayElement) return null;
   overlayElement.hidden = false;
   overlayElement.style.display = '';
-  updateInterval = setInterval(tick, 500);   // twice per second
+  updateInterval = setInterval(tick, 500); // twice per second
   tick();
   return () => {
-    if (updateInterval){
+    if (updateInterval) {
       clearInterval(updateInterval);
       updateInterval = null;
     }
   };
 }
 
-function tick(){
+function tick() {
   const averageFrameMs = getFrameMsAvg();
   const refreshIntervalMs = getRefreshMs();
   const scaleIndex = renderScaleIdx;
   const scaleFactor = SCALE;
   const canvasWidth = cvs.width;
   const canvasHeight = cvs.height;
-  const devicePixelRatio = (typeof window !== 'undefined' && window.devicePixelRatio)
-    ? window.devicePixelRatio
-    : 1;
-  const hardwareConcurrency = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency)
-    ? navigator.hardwareConcurrency
-    : 0;
+  const devicePixelRatio =
+    typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1;
+  const hardwareConcurrency =
+    typeof navigator !== 'undefined' && navigator.hardwareConcurrency
+      ? navigator.hardwareConcurrency
+      : 0;
   const text =
     `perf: ${averageFrameMs.toFixed(1)} ms / ${refreshIntervalMs ? refreshIntervalMs.toFixed(0) : '-'} ms refresh | ` +
     `scale ${scaleIndex} = ${scaleFactor.toFixed(2)} | ${canvasWidth}x${canvasHeight} | ` +
     `dpr ${devicePixelRatio} | ${STATE} | hc ${hardwareConcurrency}`;
-  if (text !== lastRenderedText){
+  if (text !== lastRenderedText) {
     lastRenderedText = text;
     overlayElement.textContent = text;
   }

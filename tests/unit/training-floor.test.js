@@ -8,15 +8,21 @@ const W = MAP.WIDTH_TILES;
 const floorAt = (grid, x, y) => grid[y * W + x] === TILE_TYPES.FLOOR;
 
 // Reach of a sound with a given power, from the frozen noise table.
-const reachOf = power => NOISE.HEAR_BASE_TILES + NOISE.HEAR_GAIN_TILES_PER_POWER * power;
+const reachOf = (power) => NOISE.HEAR_BASE_TILES + NOISE.HEAR_GAIN_TILES_PER_POWER * power;
 
-function reachableFrom(grid, sx, sy){
+function reachableFrom(grid, sx, sy) {
   const seen = new Set([sy * W + sx]);
   const queue = [[sx, sy]];
-  while (queue.length){
+  while (queue.length) {
     const [x, y] = queue.shift();
-    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const nx = x + dx, ny = y + dy;
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const nx = x + dx,
+        ny = y + dy;
       const key = ny * W + nx;
       if (nx < 0 || ny < 0 || nx >= W || ny >= MAP.HEIGHT_TILES) continue;
       if (seen.has(key) || !floorAt(grid, nx, ny)) continue;
@@ -32,11 +38,15 @@ test('training floor has two rooms joined by the gap rows only', () => {
   assert.equal(level.rooms.length, 2);
   const [west, east] = level.rooms;
   const partitionCol = west.rx + TRAINING.ROOM.partitionX;
-  for (let row = 0; row < west.rh; row++){
+  for (let row = 0; row < west.rh; row++) {
     const y = west.ry + row;
     const open = TRAINING.ROOM.gapRows.includes(row);
-    for (let dx = 0; dx < TRAINING.ROOM.partitionWidth; dx++){
-      assert.equal(floorAt(level.grid, partitionCol + dx, y), open, `partition row ${row} col ${dx}`);
+    for (let dx = 0; dx < TRAINING.ROOM.partitionWidth; dx++) {
+      assert.equal(
+        floorAt(level.grid, partitionCol + dx, y),
+        open,
+        `partition row ${row} col ${dx}`
+      );
     }
   }
   assert.equal(east.rx, partitionCol + TRAINING.ROOM.partitionWidth);
@@ -45,12 +55,12 @@ test('training floor has two rooms joined by the gap rows only', () => {
 test('every lesson position is reachable from the spawn', () => {
   const level = genTrainingFloor();
   const reach = reachableFrom(level.grid, Math.floor(level.spawn.x), Math.floor(level.spawn.y));
-  for (const L of level.leaks){
+  for (const L of level.leaks) {
     assert.ok(reach.has(L.sy * W + L.sx), `standing spot of leak at ${L.x} is unreachable`);
   }
   const door = level.exit[0];
   assert.ok(reach.has((door.y + 1) * W + door.x), 'tile in front of the door is unreachable');
-  for (const b of level.batteries){
+  for (const b of level.batteries) {
     assert.ok(reach.has(Math.floor(b.y) * W + Math.floor(b.x)), 'battery is unreachable');
   }
 });
@@ -59,8 +69,14 @@ test('the sleeper is out of wrench reach of leak A and inside leak B', () => {
   const level = genTrainingFloor();
   const [legA, legB] = level.leaks;
   const wrench = reachOf(NOISE.REPAIR);
-  const dA = Math.hypot(level.sleeperSpot.x - (legA.sx + 0.5), level.sleeperSpot.y - (legA.sy + 0.5));
-  const dB = Math.hypot(level.sleeperSpot.x - (legB.sx + 0.5), level.sleeperSpot.y - (legB.sy + 0.5));
+  const dA = Math.hypot(
+    level.sleeperSpot.x - (legA.sx + 0.5),
+    level.sleeperSpot.y - (legA.sy + 0.5)
+  );
+  const dB = Math.hypot(
+    level.sleeperSpot.x - (legB.sx + 0.5),
+    level.sleeperSpot.y - (legB.sy + 0.5)
+  );
   assert.ok(dA > wrench, `leak A too close to the sleeper: ${dA.toFixed(1)} tiles`);
   assert.ok(dB <= wrench, `leak B should wake the sleeper: ${dB.toFixed(1)} tiles`);
 });

@@ -7,7 +7,7 @@ import { SCORE } from '../config/constants.js';
  * @param {Array<{floor:number, died:boolean}>} runHistory
  * @returns {number}
  */
-export function cleanFloors(runHistory){
+export function cleanFloors(runHistory) {
   const cleared = new Set();
   const lost = new Set();
   for (const entry of runHistory) (entry.died ? lost : cleared).add(entry.floor);
@@ -24,10 +24,10 @@ export function cleanFloors(runHistory){
  * @param {number} parTime - the time allowance, in seconds.
  * @returns {number}
  */
-export function earlyPremium(time, parTime){
+export function earlyPremium(time, parTime) {
   if (!(parTime > 0) || !(time >= 0)) return 0;
-  const saved = Math.min(1, Math.max(0, 1 - time/parTime));
-  return Math.round(SCORE.PREMIUM_MAX*saved);
+  const saved = Math.min(1, Math.max(0, 1 - time / parTime));
+  return Math.round(SCORE.PREMIUM_MAX * saved);
 }
 
 /**
@@ -37,15 +37,19 @@ export function earlyPremium(time, parTime){
  * @param {boolean} won - the crew cleared the last floor.
  * @returns {{leaks:number, floors:number, premium:number, cleanFloors:number, clean:number, equipment:number, breach:number, total:number}}
  */
-export function scoreRun(report, won){
-  const leaks = report.sealed*SCORE.LEAK_PAY;
-  const floors = won ? report.floors*SCORE.FLOOR_PAY : 0;
+export function scoreRun(report, won) {
+  const leaks = report.sealed * SCORE.LEAK_PAY;
+  const floors = won ? report.floors * SCORE.FLOOR_PAY : 0;
   // The premium is paid for delivering the shift. A shift that ends early by dying has not delivered.
   const premium = won ? earlyPremium(report.time, report.parTime) : 0;
-  const casualties = report.deaths*SCORE.CASUALTY_COST;
+  const casualties = report.deaths * SCORE.CASUALTY_COST;
   const breach = won ? 0 : SCORE.BREACH_FEE;
   return {
-    leaks, floors, premium, casualties, breach,
+    leaks,
+    floors,
+    premium,
+    casualties,
+    breach,
     total: leaks + floors + premium - casualties - breach,
   };
 }

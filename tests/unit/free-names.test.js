@@ -31,32 +31,56 @@ function strip(src) {
     const c = src[i];
     const d = src[i + 1];
     if (c === '/' && d === '/') {
-      while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
+      while (i < src.length && src[i] !== '\n') {
+        out += ' ';
+        i++;
+      }
       continue;
     }
     if (c === '/' && d === '*') {
       while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-        out += src[i] === '\n' ? '\n' : ' '; i++;
+        out += src[i] === '\n' ? '\n' : ' ';
+        i++;
       }
-      out += '  '; i += 2; continue;
+      out += '  ';
+      i += 2;
+      continue;
     }
-    if (c === '\'' || c === '"') {
-      const q = c; out += ' '; i++;
+    if (c === "'" || c === '"') {
+      const q = c;
+      out += ' ';
+      i++;
       while (i < src.length && src[i] !== q) {
-        if (src[i] === '\\') { out += '  '; i += 2; continue; }
-        out += src[i] === '\n' ? '\n' : ' '; i++;
+        if (src[i] === '\\') {
+          out += '  ';
+          i += 2;
+          continue;
+        }
+        out += src[i] === '\n' ? '\n' : ' ';
+        i++;
       }
-      out += ' '; i++; continue;
+      out += ' ';
+      i++;
+      continue;
     }
     if (c === '`') {
-      out += ' '; i++;
+      out += ' ';
+      i++;
       while (i < src.length && src[i] !== '`') {
-        if (src[i] === '\\') { out += '  '; i += 2; continue; }
-        out += ' '; i++;
+        if (src[i] === '\\') {
+          out += '  ';
+          i += 2;
+          continue;
+        }
+        out += ' ';
+        i++;
       }
-      out += ' '; i++; continue;
+      out += ' ';
+      i++;
+      continue;
     }
-    out += c; i++;
+    out += c;
+    i++;
   }
   return out;
 }
@@ -65,12 +89,15 @@ function strip(src) {
 function collectExported(cleanSrc) {
   const exp = new Set();
   for (const c of Object.values(cleanSrc)) {
-    for (const m of c.matchAll(/\bexport\s+(?:async\s+)?(?:function\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/g)) {
+    for (const m of c.matchAll(
+      /\bexport\s+(?:async\s+)?(?:function\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/g
+    )) {
       exp.add(m[1]);
     }
     for (const m of c.matchAll(/\bexport\s*\{([^}]*)\}/g)) {
       for (const part of m[1].split(',')) {
-        const t = part.trim(); if (!t) continue;
+        const t = part.trim();
+        if (!t) continue;
         const as = t.split(/\s+as\s+/);
         exp.add((as[1] || as[0]).trim());
       }
@@ -84,18 +111,23 @@ function collectDeclared(cleanSrc) {
   const decl = new Set();
   for (const m of cleanSrc.matchAll(/\b(?:import|export)\s*\{([^}]*)\}/g)) {
     for (const part of m[1].split(',')) {
-      const t = part.trim(); if (!t) continue;
+      const t = part.trim();
+      if (!t) continue;
       const as = t.split(/\s+as\s+/);
       decl.add((as[1] || as[0]).trim());
     }
   }
   for (const m of cleanSrc.matchAll(/\bimport\s+([A-Za-z_$][\w$]*)/g)) decl.add(m[1]);
   for (const m of cleanSrc.matchAll(/\bimport\s*\*\s*as\s+([A-Za-z_$][\w$]*)/g)) decl.add(m[1]);
-  for (const m of cleanSrc.matchAll(/\b(?:function\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/g)) decl.add(m[1]);
+  for (const m of cleanSrc.matchAll(/\b(?:function\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)/g))
+    decl.add(m[1]);
   for (const m of cleanSrc.matchAll(/\bcatch\s*\(\s*([A-Za-z_$][\w$]*)/g)) decl.add(m[1]);
   for (const m of cleanSrc.matchAll(/\(([^()]*)\)\s*(?:=>|\{)/g)) {
     for (const p of m[1].split(',')) {
-      const t = p.replace(/[{}\[\].]/g, ' ').trim().split(/\s+/)[0];
+      const t = p
+        .replace(/[{}\[\].]/g, ' ')
+        .trim()
+        .split(/\s+/)[0];
       if (t && /^[A-Za-z_$][\w$]*$/.test(t)) decl.add(t);
     }
   }
@@ -106,31 +138,142 @@ function collectDeclared(cleanSrc) {
 /* Known globals — Node builtins + browser environment. */
 const GLOBALS = new Set([
   ...Object.getOwnPropertyNames(globalThis),
-  'window', 'document', 'navigator', 'location', 'history', 'screen', 'frames',
-  'self', 'top', 'parent', 'opener', 'name', 'length', 'closed', 'status',
-  'origin', 'focus', 'blur', 'open', 'close', 'print', 'stop', 'find',
-  'scroll', 'scrollTo', 'scrollBy', 'alert', 'confirm',
-  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',
-  'requestAnimationFrame', 'cancelAnimationFrame',
-  'localStorage', 'sessionStorage', 'indexedDB', 'crypto', 'performance',
-  'structuredClone', 'fetch', 'Request', 'Response', 'Headers', 'AbortController',
-  'Image', 'Audio', 'Option', 'Text', 'Range', 'Selection',
-  'HTMLElement', 'HTMLCanvasElement', 'CanvasRenderingContext2D',
-  'AudioContext', 'OfflineAudioContext', 'GainNode', 'AnalyserNode',
-  'Uint8Array', 'Float32Array', 'Map', 'Set', 'WeakMap',
-  'Promise', 'Symbol', 'Proxy', 'Reflect', 'Intl', 'console', 'Math',
-  'JSON', 'Date', 'RegExp', 'Error', 'TypeError', 'Array', 'Object',
-  'String', 'Number', 'Boolean', 'Infinity', 'isNaN', 'parseInt',
-  'parseFloat', 'encodeURIComponent', 'decodeURIComponent', 'queueMicrotask'
+  'window',
+  'document',
+  'navigator',
+  'location',
+  'history',
+  'screen',
+  'frames',
+  'self',
+  'top',
+  'parent',
+  'opener',
+  'name',
+  'length',
+  'closed',
+  'status',
+  'origin',
+  'focus',
+  'blur',
+  'open',
+  'close',
+  'print',
+  'stop',
+  'find',
+  'scroll',
+  'scrollTo',
+  'scrollBy',
+  'alert',
+  'confirm',
+  'setTimeout',
+  'clearTimeout',
+  'setInterval',
+  'clearInterval',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'crypto',
+  'performance',
+  'structuredClone',
+  'fetch',
+  'Request',
+  'Response',
+  'Headers',
+  'AbortController',
+  'Image',
+  'Audio',
+  'Option',
+  'Text',
+  'Range',
+  'Selection',
+  'HTMLElement',
+  'HTMLCanvasElement',
+  'CanvasRenderingContext2D',
+  'AudioContext',
+  'OfflineAudioContext',
+  'GainNode',
+  'AnalyserNode',
+  'Uint8Array',
+  'Float32Array',
+  'Map',
+  'Set',
+  'WeakMap',
+  'Promise',
+  'Symbol',
+  'Proxy',
+  'Reflect',
+  'Intl',
+  'console',
+  'Math',
+  'JSON',
+  'Date',
+  'RegExp',
+  'Error',
+  'TypeError',
+  'Array',
+  'Object',
+  'String',
+  'Number',
+  'Boolean',
+  'Infinity',
+  'isNaN',
+  'parseInt',
+  'parseFloat',
+  'encodeURIComponent',
+  'decodeURIComponent',
+  'queueMicrotask',
 ]);
 
 const KEYWORDS = new Set([
-  'break', 'case', 'catch', 'class', 'const', 'continue', 'default', 'delete',
-  'do', 'else', 'export', 'extends', 'finally', 'for', 'function', 'if',
-  'import', 'in', 'instanceof', 'let', 'new', 'of', 'return', 'super',
-  'switch', 'this', 'throw', 'try', 'typeof', 'var', 'void', 'while', 'with',
-  'yield', 'await', 'async', 'static', 'get', 'set', 'true', 'false', 'null',
-  'undefined', 'NaN', 'enum', 'debugger'
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'default',
+  'delete',
+  'do',
+  'else',
+  'export',
+  'extends',
+  'finally',
+  'for',
+  'function',
+  'if',
+  'import',
+  'in',
+  'instanceof',
+  'let',
+  'new',
+  'of',
+  'return',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'try',
+  'typeof',
+  'var',
+  'void',
+  'while',
+  'with',
+  'yield',
+  'await',
+  'async',
+  'static',
+  'get',
+  'set',
+  'true',
+  'false',
+  'null',
+  'undefined',
+  'NaN',
+  'enum',
+  'debugger',
 ]);
 
 /* Check a single file for free names. Returns array of offending names. */
@@ -152,7 +295,7 @@ function freeNames(relPath, cleanSrc, exported) {
 
 test('every src module uses no free cross-module name', () => {
   const clean = Object.fromEntries(
-    SRC_FILES.map(f => [f, strip(fs.readFileSync(path.join(ROOT, f), 'utf8'))])
+    SRC_FILES.map((f) => [f, strip(fs.readFileSync(path.join(ROOT, f), 'utf8'))])
   );
   const exported = collectExported(clean);
   const offenders = [];
@@ -160,8 +303,11 @@ test('every src module uses no free cross-module name', () => {
     const bad = freeNames(f, clean[f], exported);
     if (bad.length) offenders.push(`${f} :: ${bad.join(', ')}`);
   }
-  assert.deepEqual(offenders, [],
-    `free cross-module name(s) used without import:\n  ${offenders.join('\n  ')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `free cross-module name(s) used without import:\n  ${offenders.join('\n  ')}`
+  );
 });
 
 /* Fixture smoke test — ensures the checker actually flags things. */

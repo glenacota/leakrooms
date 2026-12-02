@@ -11,15 +11,77 @@ const { A } = await loadGame();
 /* The key set is pinned as a sorted list. The order is derived from the domain
    factories, so only membership is a contract, and a reorder should not fail. */
 const PINNED_KEYS = [
-  'arng', 'at', 'ambientNoise', 'batt', 'batteries', 'battPulseT', 'clock', 'coneArr', 'coneFace',
-  'coneRadar', 'coneX', 'coneY', 'descend', 'ended', 'exitTiles', 'fixtures', 'floodCover', 'floor',
-  'grid', 'inB', 'leakDist', 'leakPower', 'leakTotal', 'leaks', 'lifeforms', 'lightArr',
-  'loreRng', 'los', 'maskArr', 'maskTgt', 'nearest', 'noise', 'noisePeak', 'notes', 'openLeaks', 'plumber', 'radar',
-  'radarRattleT', 'regionAdj', 'regionCount', 'regionOf', 'rooms', 'scopeDirty', 'seed', 'seenBy',
-  'selfNoise', 'stat', 'time', 'totalLeaks', 'visArr', 'visFadeT', 'visFrom',
-  'visRegion', 'visScratch', 'visStep', 'visTgt', 'wallIdx', 'wantVision',
-  'atLeak', 'wet', 'wetArr', 'wetByDist', 'wetEdgeD', 'wetFloor', 'wetFront',
-  'wetIndexAtDist', 'wetMaxDist', 'wetSum', 'waterDist', 'leakFront', 'leakWaterDist',
+  'arng',
+  'at',
+  'ambientNoise',
+  'batt',
+  'batteries',
+  'battPulseT',
+  'clock',
+  'coneArr',
+  'coneFace',
+  'coneRadar',
+  'coneX',
+  'coneY',
+  'descend',
+  'ended',
+  'exitTiles',
+  'fixtures',
+  'floodCover',
+  'floor',
+  'grid',
+  'inB',
+  'leakDist',
+  'leakPower',
+  'leakTotal',
+  'leaks',
+  'lifeforms',
+  'lightArr',
+  'loreRng',
+  'los',
+  'maskArr',
+  'maskTgt',
+  'nearest',
+  'noise',
+  'noisePeak',
+  'notes',
+  'openLeaks',
+  'plumber',
+  'radar',
+  'radarRattleT',
+  'regionAdj',
+  'regionCount',
+  'regionOf',
+  'rooms',
+  'scopeDirty',
+  'seed',
+  'seenBy',
+  'selfNoise',
+  'stat',
+  'time',
+  'totalLeaks',
+  'visArr',
+  'visFadeT',
+  'visFrom',
+  'visRegion',
+  'visScratch',
+  'visStep',
+  'visTgt',
+  'wallIdx',
+  'wantVision',
+  'atLeak',
+  'wet',
+  'wetArr',
+  'wetByDist',
+  'wetEdgeD',
+  'wetFloor',
+  'wetFront',
+  'wetIndexAtDist',
+  'wetMaxDist',
+  'wetSum',
+  'waterDist',
+  'leakFront',
+  'leakWaterDist',
 ];
 
 test('a built floor exposes exactly the state G owns', () => {
@@ -45,7 +107,7 @@ test('state installation rejects a field claimed by two domains', () => {
 
   assert.throws(
     () => setFloorState({ first: { field: 1 }, second: { field: 2 } }),
-    /State key "field" has multiple domain owners/,
+    /State key "field" has multiple domain owners/
   );
   assert.equal(G.floor, previousFloor, 'duplicate ownership replaced the installed floor');
 });
@@ -60,6 +122,10 @@ test('internal state fields stay owned but out of the flat key list', () => {
 
 test('the flat facade rejects writes to keys without a domain owner', () => {
   A.buildFloor(0, 1234);
-  assert.throws(() => { G.unowned = true; }, /unowned or computed G key "unowned"/);
-  assert.throws(() => { G.gfx = {}; }, /unowned or computed G key "gfx"/);
+  assert.throws(() => {
+    G.unowned = true;
+  }, /unowned or computed G key "unowned"/);
+  assert.throws(() => {
+    G.gfx = {};
+  }, /unowned or computed G key "gfx"/);
 });

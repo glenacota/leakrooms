@@ -12,7 +12,13 @@ test('crew icons match remaining and spent crew members on the HUD and pause pag
   A.buildFloor(0, 1234);
 
   try {
-    for (const [total, remaining] of [[1, 1], [1, 0], [3, 2], [5, 5], [5, 1]]){
+    for (const [total, remaining] of [
+      [1, 1],
+      [1, 0],
+      [3, 2],
+      [5, 5],
+      [5, 1],
+    ]) {
       setRunLives(total);
       setLives(remaining);
       A.updateHUD();
@@ -36,7 +42,10 @@ test('crew icons match remaining and spent crew members on the HUD and pause pag
 test('plumber head icon and spent-life styles are available to both readouts', () => {
   const html = readHtml();
   const css = readCss();
-  assert.match(html, /<symbol id="i-plumber-head"[^>]*>[\s\S]*?fill="#e8c11f"[\s\S]*?fill="#000"[\s\S]*?<\/symbol>/);
+  assert.match(
+    html,
+    /<symbol id="i-plumber-head"[^>]*>[\s\S]*?fill="#e8c11f"[\s\S]*?fill="#000"[\s\S]*?<\/symbol>/
+  );
   assert.match(css, /\.life-pip\.gone\s*\{[^}]*opacity\s*:\s*\.2/);
   assert.match(css, /\.binder-grid--run \.life-pip\s*\{[^}]*width\s*:\s*20px/);
 });

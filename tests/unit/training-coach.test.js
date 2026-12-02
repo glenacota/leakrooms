@@ -3,11 +3,17 @@ import assert from 'node:assert/strict';
 import { loadGame } from '../helpers/harness.js';
 import { caught, doorCycled, isTraining, STATE } from '../../src/game/run.js';
 import { togglePause } from '../../src/ui/pause.js';
-import { currentStepId, exitTraining, isTrainingFinished, startTraining, tickTraining } from '../../src/game/training.js';
+import {
+  currentStepId,
+  exitTraining,
+  isTrainingFinished,
+  startTraining,
+  tickTraining,
+} from '../../src/game/training.js';
 import { coachAct } from '../../src/ui/training-coach.js';
 import { updateHUD } from '../../src/ui/hud.js';
 
-globalThis.location = { search:'?input=touch' };
+globalThis.location = { search: '?input=touch' };
 const { G } = await loadGame();
 
 const title = () => document.getElementById('tutorial-title').textContent;
@@ -26,7 +32,7 @@ test('the coach shows the first lesson when a training shift starts', () => {
 test('completing a lesson moves the coach to the next one', () => {
   // The card must stay up for MIN_SHOW_SECONDS before the lesson can complete.
   for (let i = 0; i < 100; i++) tickTraining(1 / 60);
-  for (let i = 0; i < 14; i++){
+  for (let i = 0; i < 14; i++) {
     G.plumber.x += 0.5;
     tickTraining(1 / 60);
   }

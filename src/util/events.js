@@ -53,9 +53,15 @@ export const EVENT_CONTRACTS = Object.freeze({
     purpose: 'Play a named audio voice.',
     args: '[name: string, ...voiceArgs: number[]]; voice arguments depend on name. `drone` adds pan, wall count, and alertness after level; `leakBed` adds pan and wall count after total and distance; `drip` adds pan and wall count after volume.',
     producers: [
-      'src/sim/update.js', 'src/sim/plumber.js', 'src/sim/leaks.js',
-      'src/sim/door.js', 'src/sim/noise.js', 'src/sim/clock.js',
-      'src/game/run.js', 'src/ui/input.js', 'src/ui/cards.js',
+      'src/sim/update.js',
+      'src/sim/plumber.js',
+      'src/sim/leaks.js',
+      'src/sim/door.js',
+      'src/sim/noise.js',
+      'src/sim/clock.js',
+      'src/game/run.js',
+      'src/ui/input.js',
+      'src/ui/cards.js',
     ],
     consumers: ['src/ui/bind.js', 'src/ui/haptics.js'],
   },
@@ -77,8 +83,12 @@ export const EVENT_CONTRACTS = Object.freeze({
     purpose: 'Show a categorized message to the player.',
     args: '[{cat: "danger" | "alert" | "guide" | "info" | "lore", text: string}]',
     producers: [
-      'src/sim/lifeforms.js', 'src/sim/leaks.js', 'src/sim/plumber.js',
-      'src/sim/clock.js', 'src/sim/lore.js', 'src/ui/input.js',
+      'src/sim/lifeforms.js',
+      'src/sim/leaks.js',
+      'src/sim/plumber.js',
+      'src/sim/clock.js',
+      'src/sim/lore.js',
+      'src/ui/input.js',
       'src/ui/guidance.js',
     ],
     consumers: ['src/ui/bind.js', 'src/ui/hud.js'],
@@ -209,9 +219,7 @@ export const EVENT_CONTRACTS = Object.freeze({
   [EVENT.cameraShake]: {
     purpose: 'Request a named camera shake cue.',
     args: '[cue: "loud" | "seal" | "door"].',
-    producers: [
-      'src/sim/plumber.js', 'src/sim/leaks.js', 'src/sim/door.js',
-    ],
+    producers: ['src/sim/plumber.js', 'src/sim/leaks.js', 'src/sim/door.js'],
     consumers: ['src/render/frame.js'],
   },
   [EVENT.contextrestored]: {
@@ -248,17 +256,20 @@ export const EVENT_CONTRACTS = Object.freeze({
     consumers: ['src/ui/guidance.js'],
   },
   [EVENT.trainingStepDone]: {
-    purpose: 'A training lesson was completed. Guidance flashes a confirmation before the next one starts.',
+    purpose:
+      'A training lesson was completed. Guidance flashes a confirmation before the next one starts.',
     args: '[stepId: string]',
     consumers: ['src/ui/guidance.js'],
   },
   [EVENT.trainingCaught]: {
-    purpose: 'A lifeform caught the plumber in a training shift. The plumber returns to the checkpoint; no crew is lost.',
+    purpose:
+      'A lifeform caught the plumber in a training shift. The plumber returns to the checkpoint; no crew is lost.',
     args: '[]',
     consumers: ['src/game/training.js', 'src/ui/guidance.js'],
   },
   [EVENT.trainingDone]: {
-    purpose: 'The training shift is complete after every lesson and the door cycle. No shift result or score is recorded.',
+    purpose:
+      'The training shift is complete after every lesson and the door cycle. No shift result or score is recorded.',
     args: '[]',
     consumers: ['src/ui/guidance.js'],
   },
@@ -267,14 +278,14 @@ export const EVENT_CONTRACTS = Object.freeze({
 const listeners = new Map();
 const delivery = new Map();
 
-export function on(type, fn){
+export function on(type, fn) {
   if (!listeners.has(type)) listeners.set(type, new Set());
   listeners.get(type).add(fn);
   delivery.delete(type);
   return () => off(type, fn);
 }
 
-export function off(type, fn){
+export function off(type, fn) {
   const set = listeners.get(type);
   if (!set) return;
   set.delete(fn);
@@ -282,15 +293,18 @@ export function off(type, fn){
   if (set.size === 0) listeners.delete(type);
 }
 
-export function emit(type, ...args){
+export function emit(type, ...args) {
   const set = listeners.get(type);
   if (!set || set.size === 0) return;
   let list = delivery.get(type);
-  if (!list){ list = [...set]; delivery.set(type, list); }
+  if (!list) {
+    list = [...set];
+    delivery.set(type, list);
+  }
   for (const fn of list) fn(...args);
 }
 
-export function clearAll(){
+export function clearAll() {
   listeners.clear();
   delivery.clear();
 }

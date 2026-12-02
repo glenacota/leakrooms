@@ -9,9 +9,13 @@ import { strict as assert } from 'node:assert';
    before importing perf.js (loadGame() is not used, to keep control of when
    perf.js first sees location.search). */
 global.performance = { now: () => Date.now() };
-global.window = { addEventListener(){}, devicePixelRatio: 1 };
+global.window = { addEventListener() {}, devicePixelRatio: 1 };
 global.document = {
-  getElementById: () => ({ getContext: () => ({}), addEventListener(){}, removeEventListener(){} }),
+  getElementById: () => ({
+    getContext: () => ({}),
+    addEventListener() {},
+    removeEventListener() {},
+  }),
   location: { search: '', href: 'http://localhost/' },
 };
 
@@ -19,7 +23,10 @@ test('[PERF] nothing is created without ?perf=1', () => {
   document.location.search = '';
   const intervals = [];
   const realSetInterval = globalThis.setInterval;
-  globalThis.setInterval = (fn, ms) => { intervals.push(ms); return {}; };
+  globalThis.setInterval = (fn, ms) => {
+    intervals.push(ms);
+    return {};
+  };
 
   return import('../../src/ui/perf.js').then((perf) => {
     globalThis.setInterval = realSetInterval;
@@ -34,15 +41,24 @@ test('[PERF] with ?perf=1, ticks twice per second and does not rewrite unchanged
   const intervals = [];
   let tickFn = null;
   const realSetInterval = globalThis.setInterval;
-  globalThis.setInterval = (fn, ms) => { intervals.push(ms); tickFn = fn; return { ref: ()=>{} }; };
+  globalThis.setInterval = (fn, ms) => {
+    intervals.push(ms);
+    tickFn = fn;
+    return { ref: () => {} };
+  };
 
   const perfEl = {
     _text: '',
     writes: 0,
     style: {},
     hidden: true,
-    get textContent(){ return this._text; },
-    set textContent(v){ this.writes++; this._text = v; },
+    get textContent() {
+      return this._text;
+    },
+    set textContent(v) {
+      this.writes++;
+      this._text = v;
+    },
   };
 
   return import('../../src/ui/perf.js').then((perf) => {

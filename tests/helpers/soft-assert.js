@@ -11,17 +11,23 @@ const unreported = new Set();
 
 process.on('exit', () => {
   if (unreported.size === 0) return;
-  console.log(`  FAIL: ${unreported.size} soft-assert collector(s) recorded failures but never called done()`);
+  console.log(
+    `  FAIL: ${unreported.size} soft-assert collector(s) recorded failures but never called done()`
+  );
   process.exitCode = 1;
 });
 
-export function softAssert(){
+export function softAssert() {
   const failures = [];
   const collector = {
-    assert(c,m){
-      if(!c){ console.log('  FAIL: '+m); failures.push(m); unreported.add(collector); }
+    assert(c, m) {
+      if (!c) {
+        console.log('  FAIL: ' + m);
+        failures.push(m);
+        unreported.add(collector);
+      }
     },
-    done(){
+    done() {
       unreported.delete(collector);
       if (failures.length) throw new Error(`${failures.length} assertion(s) failed`);
     },

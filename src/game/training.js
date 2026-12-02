@@ -38,39 +38,46 @@ let waterOutSeen = false;
 let inWaterReach = false;
 let batteriesAtEntry = 0;
 
-const dist = (ax, ay, bx, by)=> Math.hypot(ax - bx, ay - by);
-const takenBatteries = ()=> G.batteries.filter(b => b.taken).length;
-const inReach = ()=> {
+const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const takenBatteries = () => G.batteries.filter((b) => b.taken).length;
+const inReach = () => {
   const leak = G.leaks[0];
   return dist(G.plumber.x, G.plumber.y, leak.sx + 0.5, leak.sy + 0.5) <= LEAK.REPAIR_REACH_TILES;
 };
 
 /** The id of the lesson now active, or null outside training or after the last lesson. @returns {string|null} */
-export function currentStepId(){
+export function currentStepId() {
   if (!isTraining()) return null;
   return TRAINING_STEPS[step] ? TRAINING_STEPS[step].id : null;
 }
 
 /** The 1-based number of the lesson now active, or 0 outside training or after the last lesson. @returns {number} */
-export function currentStepNumber(){
+export function currentStepNumber() {
   if (!isTraining() || !TRAINING_STEPS[step]) return 0;
   return step + 1;
 }
 
 /** Starts a training shift from the title. @returns {void} */
-export function startTraining(){
+export function startTraining() {
   if (isTraining()) return;
   setTraining(true);
   // Training always plays on NORMAL terms, so its lesson timings hold whatever the saved terms are.
   applyDifficulty(DIFFICULTIES.normal);
   // A training shift never counts toward the run's totals.
-  setRunStat({ noises:0, deaths:0, sealed:0 });
+  setRunStat({ noises: 0, deaths: 0, sealed: 0 });
   const level = buildTrainingFloor();
   sleeperSpot = level.sleeperSpot;
   sleeper = {
-    x: sleeperSpot.x, y: sleeperSpot.y,
-    state:'DORMANT', t:0, rise:0, target:null, face:0,
-    born:0, hold:0, holdDone:false,
+    x: sleeperSpot.x,
+    y: sleeperSpot.y,
+    state: 'DORMANT',
+    t: 0,
+    rise: 0,
+    target: null,
+    face: 0,
+    born: 0,
+    hold: 0,
+    holdDone: false,
   };
   G.lifeforms.push(sleeper);
   finished = false;
@@ -80,12 +87,12 @@ export function startTraining(){
 }
 
 /** True after the door has ended the shift, until the shift is left. @returns {boolean} */
-export function isTrainingFinished(){
+export function isTrainingFinished() {
   return finished;
 }
 
 /** Leaves training and rebuilds the title preview floor from the next run seed. @returns {void} */
-export function exitTraining(){
+export function exitTraining() {
   if (!isTraining()) return;
   setTraining(false);
   // Back to the terms the player saved.
@@ -105,7 +112,7 @@ export function exitTraining(){
  *
  * @returns {boolean} true if a lesson was skipped.
  */
-export function skipTrainingStep(){
+export function skipTrainingStep() {
   if (!isTraining() || finished || step >= TRAINING_STEPS.length - 1) return false;
   // A skipped lesson still does its work, so the door opens once every leak is sealed.
   skipEffects(TRAINING_STEPS[step].id);
@@ -115,19 +122,24 @@ export function skipTrainingStep(){
 }
 
 // The leak a skipped lesson would have sealed. Sealing a sealed leak does nothing.
-function skipEffects(id){
+function skipEffects(id) {
   if (id === 'seal') sealLeak(G.leaks[0], G);
   else if (id === 'loud') sealLeak(G.leaks[1], G);
 }
 
-function enterStep(){
+function enterStep() {
   // Each lesson starts with full resources, so an earlier lesson's cost cannot block this one.
   G.plumber.stamina = MOVEMENT.SPRINT_STAMINA_SECONDS;
   G.batt = BATTERY.MAX_CHARGE;
   G.clock = FLOOR_CLOCK;
   checkpoint = { x: G.plumber.x, y: G.plumber.y };
-  walked = 0; sprintT = 0; radarT = 0; quietT = 0; shownT = 0;
-  lastX = G.plumber.x; lastY = G.plumber.y;
+  walked = 0;
+  sprintT = 0;
+  radarT = 0;
+  quietT = 0;
+  shownT = 0;
+  lastX = G.plumber.x;
+  lastY = G.plumber.y;
   sprintOffSeen = !G.plumber.sprinting;
   radarOffSeen = !G.radar;
   inWaterReach = inReach();
@@ -138,11 +150,14 @@ function enterStep(){
 }
 
 // Puts the sleeper back to sleep and clears any hunt, so it cannot catch the plumber.
-function sleeperSleep(){
+function sleeperSleep() {
   if (!sleeper) return;
   sleeper.state = 'DORMANT';
-  sleeper.t = 0; sleeper.rise = 0; sleeper.target = null;
-  sleeper.hold = 0; sleeper.holdDone = false;
+  sleeper.t = 0;
+  sleeper.rise = 0;
+  sleeper.target = null;
+  sleeper.hold = 0;
+  sleeper.holdDone = false;
 }
 
 /* The completion rule for each lesson, read from the simulation state. Each rule
@@ -165,7 +180,7 @@ const DONE = {
  *
  * @param {number} dt - seconds since the last step.
  */
-export function tickTraining(dt){
+export function tickTraining(dt) {
   if (!isTraining() || finished) return;
   // Air never runs out in training.
   G.clock = FLOOR_CLOCK;
@@ -174,14 +189,18 @@ export function tickTraining(dt){
   const moved = dist(p.x, p.y, lastX, lastY);
   // Ignore teleports from a checkpoint reset; real steps are well under a tile per frame.
   if (moved < 1) walked += moved;
-  lastX = p.x; lastY = p.y;
+  lastX = p.x;
+  lastY = p.y;
   shownT += dt;
   if (!p.sprinting) sprintOffSeen = true;
   if (!G.radar) radarOffSeen = true;
   if (p.sprinting && sprintOffSeen) sprintT += dt;
   if (G.radar && radarOffSeen) radarT += dt;
-  if (sleeper && sleeper.state === 'DORMANT' &&
-      dist(p.x, p.y, sleeperSpot.x, sleeperSpot.y) <= TRAINING.SLEEPER_QUIET_RADIUS_TILES){
+  if (
+    sleeper &&
+    sleeper.state === 'DORMANT' &&
+    dist(p.x, p.y, sleeperSpot.x, sleeperSpot.y) <= TRAINING.SLEEPER_QUIET_RADIUS_TILES
+  ) {
     quietT += dt;
   } else {
     quietT = 0;
@@ -192,7 +211,7 @@ export function tickTraining(dt){
   const id = TRAINING_STEPS[step].id;
   // The door lesson keeps the sleeper asleep, so a catch cannot break the door hold.
   if (id === 'exit') sleeperSleep();
-  if (shownT >= TRAINING.MIN_SHOW_SECONDS && DONE[id]()){
+  if (shownT >= TRAINING.MIN_SHOW_SECONDS && DONE[id]()) {
     emit(EVENT.trainingStepDone, id);
     step++;
     if (step < TRAINING_STEPS.length) enterStep();
@@ -201,7 +220,7 @@ export function tickTraining(dt){
 
 /* A catch in training sends the plumber back to the step checkpoint and puts the
    sleeper back to sleep. Leak progress is kept, so the lesson is not lost. */
-function resetToCheckpoint(){
+function resetToCheckpoint() {
   if (!checkpoint || !sleeper) return;
   G.plumber.x = checkpoint.x;
   G.plumber.y = checkpoint.y;
@@ -209,11 +228,14 @@ function resetToCheckpoint(){
   G.plumber.sprinting = false;
   sleeperSleep();
   quietT = 0;
-  lastX = checkpoint.x; lastY = checkpoint.y;
+  lastX = checkpoint.x;
+  lastY = checkpoint.y;
 }
 
 /** Wires the training events. Called once at boot. @returns {void} */
-export function bindTraining(){
+export function bindTraining() {
   on(EVENT.trainingCaught, resetToCheckpoint);
-  on(EVENT.trainingDone, () => { finished = true; });
+  on(EVENT.trainingDone, () => {
+    finished = true;
+  });
 }

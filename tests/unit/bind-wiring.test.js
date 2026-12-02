@@ -26,9 +26,13 @@ test('every bindDom listener runs without throwing', () => {
     [EVENT.sfx, 'unknown-voice'], // unknown sfx name must not throw
   ];
 
-  for (const [type, ...args] of cases){
+  for (const [type, ...args] of cases) {
     let threw = null;
-    try { emit(type, ...args); } catch (e){ threw = e; }
+    try {
+      emit(type, ...args);
+    } catch (e) {
+      threw = e;
+    }
     t.assert(!threw, `${String(type)} threw: ${threw && threw.message}`);
   }
 
@@ -41,13 +45,15 @@ test('state changes keep ambience on only for shell states', () => {
   const shellStates = new Set(['splash', 'binder', 'clear']);
   const calls = [];
   const originalAmbience = A.Audio_.ambience;
-  A.Audio_.ambience = on => calls.push(on);
+  A.Audio_.ambience = (on) => calls.push(on);
 
-  for (const state of ['splash', 'binder', 'clear', 'play', 'pause', 'dead', 'win']){
+  for (const state of ['splash', 'binder', 'clear', 'play', 'pause', 'dead', 'win']) {
     A.STATE = state;
     emit(EVENT.state, state);
-    t.assert(calls.at(-1) === shellStates.has(state),
-      `${state} passed ambience ${calls.at(-1)}, expected ${shellStates.has(state)}`);
+    t.assert(
+      calls.at(-1) === shellStates.has(state),
+      `${state} passed ambience ${calls.at(-1)}, expected ${shellStates.has(state)}`
+    );
   }
 
   A.Audio_.ambience = originalAmbience;

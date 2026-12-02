@@ -55,17 +55,22 @@ export function initFlood(floodState, headstartSec = LEAK.HEADSTART_SECONDS) {
   const ff = distanceField(floodState.grid, sources);
   floodState.waterDist = ff.dist;
   floodState.wetByDist = ff.order;
-  floodState.wetMaxDist = floodState.wetByDist.length ? floodState.waterDist[floodState.wetByDist[floodState.wetByDist.length - 1]] : 0;
+  floodState.wetMaxDist = floodState.wetByDist.length
+    ? floodState.waterDist[floodState.wetByDist[floodState.wetByDist.length - 1]]
+    : 0;
   /* Lookup table: distance -> index of the first tile at or past that
      distance. Because the order is sorted, one pass builds it, and then the
      bound of the per-frame loop is just an array read. */
-  floodState.wetIndexAtDist = new Int32Array(floodState.wetMaxDist + 2).fill(floodState.wetByDist.length);
+  floodState.wetIndexAtDist = new Int32Array(floodState.wetMaxDist + 2).fill(
+    floodState.wetByDist.length
+  );
   for (let n = floodState.wetByDist.length - 1; n >= 0; n--) {
     const d = floodState.waterDist[floodState.wetByDist[n]];
     if (d < floodState.wetIndexAtDist.length) floodState.wetIndexAtDist[d] = n;
   }
   for (let d = floodState.wetMaxDist - 1; d >= 0; d--) {
-    if (floodState.wetIndexAtDist[d] > floodState.wetIndexAtDist[d + 1]) floodState.wetIndexAtDist[d] = floodState.wetIndexAtDist[d + 1];
+    if (floodState.wetIndexAtDist[d] > floodState.wetIndexAtDist[d + 1])
+      floodState.wetIndexAtDist[d] = floodState.wetIndexAtDist[d + 1];
   }
   floodState.wetFront = 0;
   floodState.wetSum = 0;
@@ -80,17 +85,23 @@ export function initFlood(floodState, headstartSec = LEAK.HEADSTART_SECONDS) {
     /* Every open pipe starts at the same front. The union of their walking
        fields is then exactly the nearest-leak field this function already built,
        so the pre-warm, and the golden floor's coverage, do not move. */
-    floodState.leakFront = floodState.leaks.map(L => (L.fixed ? 0 : front));
-    floodState.leakWaterDist = floodState.leaks.map(L =>
-      (L.fixed ? null : distanceField(floodState.grid, [L.sy * MAP.WIDTH_TILES + L.sx]).dist));
+    floodState.leakFront = floodState.leaks.map((L) => (L.fixed ? 0 : front));
+    floodState.leakWaterDist = floodState.leaks.map((L) =>
+      L.fixed ? null : distanceField(floodState.grid, [L.sy * MAP.WIDTH_TILES + L.sx]).dist
+    );
     floodState.wetFront = front;
     let sum = 0;
     // Every wet tile is within the front, so the edge is known exactly here.
-    const hi = Math.min(floodState.wetByDist.length - 1,
-                  floodState.wetIndexAtDist[Math.min(Math.ceil(front), floodState.wetIndexAtDist.length - 1)]);
+    const hi = Math.min(
+      floodState.wetByDist.length - 1,
+      floodState.wetIndexAtDist[Math.min(Math.ceil(front), floodState.wetIndexAtDist.length - 1)]
+    );
     for (let n = 0; n <= hi; n++) {
       const i = floodState.wetByDist[n];
-      if (leakReaches(floodState, i)) { floodState.wetArr[i] = 1; sum += 1; }
+      if (leakReaches(floodState, i)) {
+        floodState.wetArr[i] = 1;
+        sum += 1;
+      }
     }
     floodState.wetSum = sum;
     floodState.wetEdgeD = Math.floor(front);
@@ -103,26 +114,31 @@ export function initFlood(floodState, headstartSec = LEAK.HEADSTART_SECONDS) {
 /* Drops a blob of water so wading leaves a trace. */
 export function seedSplash(floodState, wx, wy, amount) {
   if (!floodState.wetArr) return;
-  const cx = Math.floor(wx), cy = Math.floor(wy);
-  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
-    if (x < 0 || y < 0 || x >= MAP.WIDTH_TILES || y >= MAP.HEIGHT_TILES) continue;
-    const i = y * MAP.WIDTH_TILES + x;
-    if (floodState.grid[i] !== TILE_TYPES.FLOOR) continue;
-    const dd = Math.hypot(x + 0.5 - wx, y + 0.5 - wy);
-    const w = Math.min(1, Math.max(0, amount * (1 - dd / 1.8)));
-    if (w > floodState.wetArr[i]) {
-      floodState.wetSum += w - floodState.wetArr[i]; floodState.wetArr[i] = w;
-      emit(EVENT.tileChanged, i);
-      if (w > WATER.EDGE_THRESHOLD && floodState.waterDist[i] > floodState.wetEdgeD) floodState.wetEdgeD = floodState.waterDist[i];
+  const cx = Math.floor(wx),
+    cy = Math.floor(wy);
+  for (let y = cy - 1; y <= cy + 1; y++)
+    for (let x = cx - 1; x <= cx + 1; x++) {
+      if (x < 0 || y < 0 || x >= MAP.WIDTH_TILES || y >= MAP.HEIGHT_TILES) continue;
+      const i = y * MAP.WIDTH_TILES + x;
+      if (floodState.grid[i] !== TILE_TYPES.FLOOR) continue;
+      const dd = Math.hypot(x + 0.5 - wx, y + 0.5 - wy);
+      const w = Math.min(1, Math.max(0, amount * (1 - dd / 1.8)));
+      if (w > floodState.wetArr[i]) {
+        floodState.wetSum += w - floodState.wetArr[i];
+        floodState.wetArr[i] = w;
+        emit(EVENT.tileChanged, i);
+        if (w > WATER.EDGE_THRESHOLD && floodState.waterDist[i] > floodState.wetEdgeD)
+          floodState.wetEdgeD = floodState.waterDist[i];
+      }
     }
-  }
 }
 
 /* How wet the ground is under a world point, 0 to 1. The movement code and the
    renderer both use it, so there is one answer to "how deep is the water here". */
 export function wetAt(floodState, wx, wy) {
   if (!floodState.wetArr) return 0;
-  const x = Math.floor(wx), y = Math.floor(wy);
+  const x = Math.floor(wx),
+    y = Math.floor(wy);
   if (x < 0 || y < 0 || x >= MAP.WIDTH_TILES || y >= MAP.HEIGHT_TILES) return 0;
   return floodState.wetArr[y * MAP.WIDTH_TILES + x];
 }
@@ -164,11 +180,13 @@ export function tickFlood(floodState, dt) {
   const open = hasOpenLeaks(floodState);
   const fronts = floodState.leakFront;
   const prevMax = floodState.wetFront;
-  let newMax = 0, moved = false;
+  let newMax = 0,
+    moved = false;
   /* When every open leak shares the same front, reach is "within that front of
      the nearest leak" — a single field lookup instead of scanning every leak per
      tile. Track uniformity here so the tile loop can take the fast path. */
-  let uniformFront = -1, allUniform = true;
+  let uniformFront = -1,
+    allUniform = true;
   for (let k = 0; k < fronts.length; k++) {
     const prev = fronts[k];
     const next = floodState.leaks[k].fixed
@@ -191,7 +209,8 @@ export function tickFlood(floodState, dt) {
      The bound is the larger of the wet edge and the furthest front, so the
      drying rings outside the front are still visited. */
   const boundD = Math.max(floodState.wetEdgeD, Math.ceil(Math.max(prevMax, newMax)));
-  const hi = floodState.wetIndexAtDist[Math.min(boundD + 1, floodState.wetIndexAtDist.length - 1)] - 1;
+  const hi =
+    floodState.wetIndexAtDist[Math.min(boundD + 1, floodState.wetIndexAtDist.length - 1)] - 1;
   if (hi < 0) return;
   const tau = open ? WATER.TILE_RISE_SECONDS : WATER.TILE_FALL_SECONDS;
   const k = 1 - Math.exp(-dt / tau);
@@ -205,16 +224,21 @@ export function tickFlood(floodState, dt) {
     /* Uniform fronts: every open leak reaches the same radius, so the nearest-leak
        field answers "reached" in one lookup. Diverged fronts (after a seal) fall
        back to scanning each leak's own field. */
-    const target = (allUniform && uniformFront >= 0 && floodState.openLeaks === floodState.leaks.length)
-      ? (floodState.waterDist[i] <= uniformFront ? 1 : 0)
-      : (leakReaches(floodState, i) ? 1 : 0);
+    const target =
+      allUniform && uniformFront >= 0 && floodState.openLeaks === floodState.leaks.length
+        ? floodState.waterDist[i] <= uniformFront
+          ? 1
+          : 0
+        : leakReaches(floodState, i)
+          ? 1
+          : 0;
     // Unchanged tiles are still looked at, because the edge is derived from every tile in the range.
     if (cur !== target) {
       const next = cur + (target - cur) * k;
       /* A tile that has faded below the edge goes to exactly zero, and one very
          close to full goes to exactly one. */
-      const snapped = target === 0 ? (next <= WATER.EDGE_THRESHOLD ? 0 : next)
-                                   : ((1 - next) < 0.004 ? 1 : next);
+      const snapped =
+        target === 0 ? (next <= WATER.EDGE_THRESHOLD ? 0 : next) : 1 - next < 0.004 ? 1 : next;
       sum += snapped - cur;
       floodState.wetArr[i] = snapped;
       changed = true;

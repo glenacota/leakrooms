@@ -7,17 +7,20 @@ const setText = (id, text) => {
 };
 
 /** Fills the screen for the current training state: paused, or completed. @returns {void} */
-export function paintTrainingPause(){
+export function paintTrainingPause() {
   const trainingFinished = isTrainingFinished();
   setText('tp-title', trainingFinished ? 'TRAINING COMPLETE' : 'TRAINING PAUSED');
-  setText('tp-sub', trainingFinished
-    ? 'Training complete. You are now cleared to encounter these conditions without supervision.'
-    : 'Training is a safe place to make mistakes. Please keep mistakes within the training area.');
+  setText(
+    'tp-sub',
+    trainingFinished
+      ? 'Training complete. You are now cleared to encounter these conditions without supervision.'
+      : 'Training is a safe place to make mistakes. Please keep mistakes within the training area.'
+  );
   const resume = document.getElementById('btn-tp-resume');
   if (resume) resume.hidden = trainingFinished;
 }
 
 /** Ends the shift at the door and shows the completion screen. Play stays frozen behind it. @returns {void} */
-export function openTrainingComplete(){
+export function openTrainingComplete() {
   transition('pause');
 }

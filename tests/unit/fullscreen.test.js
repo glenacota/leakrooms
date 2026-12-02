@@ -9,10 +9,10 @@ await loadGame();
 const F = await import('../../src/ui/fullscreen.js');
 
 /* A fake browser. `calls` records what was asked of it. */
-function fakeEnv(o = {}){
+function fakeEnv(o = {}) {
   const calls = { request: 0, exit: 0, lock: [], handlers: {}, screens: {} };
   const root = { dataset: { input: o.input || 'touch' } };
-  if (o.request !== 'none'){
+  if (o.request !== 'none') {
     root.requestFullscreen = () => {
       calls.request++;
       if (o.reject) return Promise.reject(new Error('denied'));
@@ -20,33 +20,76 @@ function fakeEnv(o = {}){
       return Promise.resolve();
     };
   }
-  const el = id => (calls.screens[id] ||= {
-    id, textContent: '', _l: {},
-    addEventListener(t, f){ (this._l[t] ||= []).push(f); },
-    click(){ for (const f of this._l.click || []) f({ target: this }); },
-  });
+  const el = (id) =>
+    (calls.screens[id] ||= {
+      id,
+      textContent: '',
+      _l: {},
+      addEventListener(t, f) {
+        (this._l[t] ||= []).push(f);
+      },
+      click() {
+        for (const f of this._l.click || []) f({ target: this });
+      },
+    });
   const hints = [{ hidden: true }, { hidden: true }];
   const doc = {
     fullscreenEnabled: o.enabled === undefined ? true : o.enabled,
     documentElement: root,
     getElementById: el,
-    querySelectorAll: sel => sel === '.fs-hint' ? hints : [],
-    addEventListener(t, f){ calls.handlers[t] = f; },
-    exitFullscreen(){ calls.exit++; doc.fullscreenElement = null; return Promise.resolve(); },
+    querySelectorAll: (sel) => (sel === '.fs-hint' ? hints : []),
+    addEventListener(t, f) {
+      calls.handlers[t] = f;
+    },
+    exitFullscreen() {
+      calls.exit++;
+      doc.fullscreenElement = null;
+      return Promise.resolve();
+    },
   };
-  if (o.webkitOnly){
-    delete doc.fullscreenEnabled; doc.webkitFullscreenEnabled = true;
-    root.webkitRequestFullscreen = root.requestFullscreen; delete root.requestFullscreen;
+  if (o.webkitOnly) {
+    delete doc.fullscreenEnabled;
+    doc.webkitFullscreenEnabled = true;
+    root.webkitRequestFullscreen = root.requestFullscreen;
+    delete root.requestFullscreen;
   }
   const win = {
-    screen: { orientation: { lock: async a => { calls.lock.push(a); if (o.lockReject) throw new Error('no'); } } },
+    screen: {
+      orientation: {
+        lock: async (a) => {
+          calls.lock.push(a);
+          if (o.lockReject) throw new Error('no');
+        },
+      },
+    },
     matchMedia: o.standalone ? () => ({ matches: true }) : () => ({ matches: false }),
     localStorage: o.storage,
   };
-  return { env: { doc, win, nav: { userAgent: o.ua || 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile', standalone: o.navStandalone } }, calls, hints, doc, root };
+  return {
+    env: {
+      doc,
+      win,
+      nav: {
+        userAgent: o.ua || 'Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile',
+        standalone: o.navStandalone,
+      },
+    },
+    calls,
+    hints,
+    doc,
+    root,
+  };
 }
 
-const ALL = { setting: 'auto', touch: true, supported: true, active: false, standalone: false, exitedByUser: false, alreadyTried: false };
+const ALL = {
+  setting: 'auto',
+  touch: true,
+  supported: true,
+  active: false,
+  standalone: false,
+  exitedByUser: false,
+  alreadyTried: false,
+};
 
 test('[FS] fullscreenSupported: enabled + element method; prefixed counts; neither is false', () => {
   assert.equal(F.fullscreenSupported(fakeEnv().env), true);
@@ -68,14 +111,31 @@ test('[FS] isFullscreen and isStandalone read what is there and never throw', ()
   assert.equal(F.isStandalone(fakeEnv().env), false);
   assert.equal(F.isStandalone(fakeEnv({ standalone: true }).env), true);
   assert.equal(F.isStandalone(fakeEnv({ navStandalone: true }).env), true);
-  assert.equal(F.isStandalone({ win: { matchMedia(){ throw new Error('x'); } } }), false);
+  assert.equal(
+    F.isStandalone({
+      win: {
+        matchMedia() {
+          throw new Error('x');
+        },
+      },
+    }),
+    false
+  );
   assert.equal(F.isStandalone(undefined), false);
 });
 
 test('[FS] shouldAutoEnter: true only when everything holds, each false on its own', () => {
   assert.equal(F.shouldAutoEnter(ALL), true);
-  for (const [k, bad] of [['setting', 'off'], ['setting', undefined], ['touch', false], ['supported', false],
-                          ['active', true], ['standalone', true], ['exitedByUser', true], ['alreadyTried', true]])
+  for (const [k, bad] of [
+    ['setting', 'off'],
+    ['setting', undefined],
+    ['touch', false],
+    ['supported', false],
+    ['active', true],
+    ['standalone', true],
+    ['exitedByUser', true],
+    ['alreadyTried', true],
+  ])
     assert.equal(F.shouldAutoEnter({ ...ALL, [k]: bad }), false, `${k}=${bad}`);
 });
 
@@ -92,7 +152,7 @@ test('[FS] enterFullscreen: true on success, false (no throw) on reject, missing
 
 test('[FS] the request is made synchronously, inside the caller (the user gesture)', () => {
   const f = fakeEnv();
-  F.enterFullscreen(f.env);           // not awaited
+  F.enterFullscreen(f.env); // not awaited
   assert.equal(f.calls.request, 1, 'the request waited for a tick');
 });
 
@@ -119,11 +179,15 @@ test('[FS] exitFullscreen and toggleFullscreen', async () => {
 });
 
 /* ---- the click wiring ---- */
-function wired(o = {}, state = { v: 'splash' }){
+function wired(o = {}, state = { v: 'splash' }) {
   const f = fakeEnv(o);
   const paused = { n: 0 };
   const api = F.initFullscreen(f.env, {
-    getState: () => state.v, pause: () => { paused.n++; state.v = 'pause'; },
+    getState: () => state.v,
+    pause: () => {
+      paused.n++;
+      state.v = 'pause';
+    },
     getSetting: () => (o.setting === undefined ? 'auto' : o.setting),
   });
   return { ...f, api, paused, state };
@@ -159,10 +223,10 @@ test('[FS] ...not from the home screen, and not after the player left fullscreen
   assert.equal(sa.calls.request, 0);
 
   const w = wired();
-  w.doc.fullscreenElement = {};            // it is on...
+  w.doc.fullscreenElement = {}; // it is on...
   w.calls.handlers.fullscreenchange();
   assert.equal(w.root.dataset.fs, 'on');
-  w.doc.fullscreenElement = null;          // ...and the player leaves
+  w.doc.fullscreenElement = null; // ...and the player leaves
   w.calls.handlers.fullscreenchange();
   assert.equal(w.root.dataset.fs, 'off');
   w.calls.screens['screen-binder'].click();
@@ -184,16 +248,20 @@ test('[FS] the button label follows the state', () => {
 test('[FS] leaving fullscreen during play pauses once; on the pause screen it does not toggle', () => {
   const state = { v: 'play' };
   const w = wired({}, state);
-  w.doc.fullscreenElement = {}; w.calls.handlers.fullscreenchange();
+  w.doc.fullscreenElement = {};
+  w.calls.handlers.fullscreenchange();
   assert.equal(w.paused.n, 0, 'entering must not pause');
-  w.doc.fullscreenElement = null; w.calls.handlers.fullscreenchange();
+  w.doc.fullscreenElement = null;
+  w.calls.handlers.fullscreenchange();
   assert.equal(w.paused.n, 1);
-  w.calls.handlers.fullscreenchange();       // a second event while already paused
+  w.calls.handlers.fullscreenchange(); // a second event while already paused
   assert.equal(w.paused.n, 1, 'toggled pause again');
 
   const p = wired({}, { v: 'pause' });
-  p.doc.fullscreenElement = {}; p.calls.handlers.fullscreenchange();
-  p.doc.fullscreenElement = null; p.calls.handlers.fullscreenchange();
+  p.doc.fullscreenElement = {};
+  p.calls.handlers.fullscreenchange();
+  p.doc.fullscreenElement = null;
+  p.calls.handlers.fullscreenchange();
   assert.equal(p.paused.n, 0, 'toggled pause on the pause screen');
 });
 
@@ -204,35 +272,62 @@ test('[FS] a missing document or screens does not throw at init', () => {
 });
 
 /* ---- the tip ---- */
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
+const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1';
 const HINT = { ua: IPHONE, standalone: false, supported: false, dismissed: false };
 
 test('[FS] needsHomeScreenHint: only iPhone + not standalone + unsupported + not dismissed', () => {
   assert.equal(F.needsHomeScreenHint(HINT), true);
-  for (const [k, v] of [['ua', 'Mozilla/5.0 (Linux; Android 14) Mobile'], ['ua', ''], ['ua', undefined],
-                        ['standalone', true], ['supported', true], ['dismissed', true]])
+  for (const [k, v] of [
+    ['ua', 'Mozilla/5.0 (Linux; Android 14) Mobile'],
+    ['ua', ''],
+    ['ua', undefined],
+    ['standalone', true],
+    ['supported', true],
+    ['dismissed', true],
+  ])
     assert.equal(F.needsHomeScreenHint({ ...HINT, [k]: v }), false, `${k}=${v}`);
 });
 
 test('[FS] the tip shows on an iPhone, and dismissing hides it for good', () => {
   const store = new Map();
-  const storage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, v) };
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+  };
   const f = fakeEnv({ ua: IPHONE, enabled: undefined, request: 'none', storage });
   F.initFullscreen(f.env, {});
   assert.equal(f.root.dataset.fs, 'unsupported');
-  assert.deepEqual(f.hints.map(h => h.hidden), [false, false]);
+  assert.deepEqual(
+    f.hints.map((h) => h.hidden),
+    [false, false]
+  );
   F.dismissHint(f.env);
-  assert.deepEqual(f.hints.map(h => h.hidden), [true, true]);
+  assert.deepEqual(
+    f.hints.map((h) => h.hidden),
+    [true, true]
+  );
   assert.ok(store.has(F.HINT_KEY), 'not saved under its own key');
   assert.equal(F.HINT_KEY, 'leakrooms.hint.v1');
 });
 
 test('[FS] a throwing localStorage does not break the tip', () => {
-  const bad = { getItem(){ throw new Error('blocked'); }, setItem(){ throw new Error('blocked'); } };
+  const bad = {
+    getItem() {
+      throw new Error('blocked');
+    },
+    setItem() {
+      throw new Error('blocked');
+    },
+  };
   const f = fakeEnv({ ua: IPHONE, enabled: undefined, request: 'none', storage: bad });
   assert.doesNotThrow(() => F.initFullscreen(f.env, {}));
   assert.doesNotThrow(() => F.dismissHint(f.env));
-  assert.deepEqual(f.hints.map(h => h.hidden), [true, true], 'stayed up after dismissal');
+  assert.deepEqual(
+    f.hints.map((h) => h.hidden),
+    [true, true],
+    'stayed up after dismissal'
+  );
 });
 
 test('[FS] the tip is not a setting: RESET SETTINGS leaves its key alone', async () => {

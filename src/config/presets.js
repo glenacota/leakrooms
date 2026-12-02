@@ -12,7 +12,7 @@ export const DIFFICULTIES = {
     lives: 5,
     clock: 240,
     repairTime: 7.0,
-    huntBase: 2.90,
+    huntBase: 2.9,
     huntStep: 0.26,
     label: 'RELAXED',
   },

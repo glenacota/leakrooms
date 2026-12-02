@@ -44,10 +44,17 @@ test('a preparation failure propagates without replacing state or emitting floor
   const oldLeaks = G.leaks;
   const error = new Error('preparation failed');
   let built = false;
-  const offPreparing = on(EVENT.floorPreparing, () => { throw error; });
-  const offBuilt = on(EVENT.floorBuilt, () => { built = true; });
+  const offPreparing = on(EVENT.floorPreparing, () => {
+    throw error;
+  });
+  const offBuilt = on(EVENT.floorBuilt, () => {
+    built = true;
+  });
   try {
-    assert.throws(() => buildFloor(1, 1238), err => err === error);
+    assert.throws(
+      () => buildFloor(1, 1238),
+      (err) => err === error
+    );
     assert.equal(G.leaks, oldLeaks);
     assert.equal(built, false);
   } finally {

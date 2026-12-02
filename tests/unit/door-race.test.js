@@ -22,7 +22,10 @@ test('[41] a Lifeform on the threshold does not cycle the door', () => {
 
   /* A floor that is finished: every leak sealed, which is the only state the
      door will cycle from. */
-  for (const L of G.leaks){ L.fixed = true; L.repair = 1; }
+  for (const L of G.leaks) {
+    L.fixed = true;
+    L.repair = 1;
+  }
   G.openLeaks = 0;
 
   const e = G.exitTiles[0];
@@ -41,12 +44,18 @@ test('[41] a Lifeform on the threshold does not cycle the door', () => {
   hunter.t = 0;
 
   const floorBefore = A.floorIdx;
-  A.updateReal(1/60);
+  A.updateReal(1 / 60);
 
-  assert.equal(A.STATE, 'dead',
-    `a Lifeform standing on the player left STATE '${A.STATE}', want 'dead'`);
-  assert.equal(A.floorIdx, floorBefore,
-    `the door cycled on the frame the run ended: floorIdx went ${floorBefore} -> ${A.floorIdx} — dying at the door advanced the level`);
+  assert.equal(
+    A.STATE,
+    'dead',
+    `a Lifeform standing on the player left STATE '${A.STATE}', want 'dead'`
+  );
+  assert.equal(
+    A.floorIdx,
+    floorBefore,
+    `the door cycled on the frame the run ended: floorIdx went ${floorBefore} -> ${A.floorIdx} — dying at the door advanced the level`
+  );
   assert.equal(G.ended, true, 'the floor was not told the run had ended');
   console.log('[41] a Lifeform on the threshold does not cycle the door');
   console.log(`  died at descend=1.49 on floor ${floorBefore}: STATE dead, floorIdx unchanged`);

@@ -35,13 +35,14 @@ export function labelRegions(level) {
      them is flood filled into its own region, because standing in a doorway
      lights the doorway, not the whole room behind you. */
   let nRegions = level.rooms.length;
-  for (let y = 0; y < MAP.HEIGHT_TILES; y++) for (let x = 0; x < MAP.WIDTH_TILES; x++) {
-    const i0 = y * MAP.WIDTH_TILES + x;
-    if (at(x, y) !== TILE_TYPES.FLOOR || regionOf[i0] >= 0) continue;
-    const id = nRegions++;
-    const { order } = distanceField(grid, [i0], {canEnter: i => regionOf[i] < 0});
-    for (const i of order) regionOf[i] = id;
-  }
+  for (let y = 0; y < MAP.HEIGHT_TILES; y++)
+    for (let x = 0; x < MAP.WIDTH_TILES; x++) {
+      const i0 = y * MAP.WIDTH_TILES + x;
+      if (at(x, y) !== TILE_TYPES.FLOOR || regionOf[i0] >= 0) continue;
+      const id = nRegions++;
+      const { order } = distanceField(grid, [i0], { canEnter: (i) => regionOf[i] < 0 });
+      for (const i of order) regionOf[i] = id;
+    }
   /* ---------- Open spaces ----------
      Rooms the generator left touching, and floor that cleanup opened up outside
      any rectangle, are one open space to the eye. Two regions that share a 3x3
@@ -49,16 +50,29 @@ export function labelRegions(level) {
      2 wide, so it can never hold a 3x3 block and stays a separate region. The
      lowest id wins, which keeps room indices stable. */
   const parent = Array.from({ length: nRegions }, (_, i) => i);
-  const find = a => { while (parent[a] !== a) a = parent[a] = parent[parent[a]]; return a; };
-  for (let y = 1; y < MAP.HEIGHT_TILES - 1; y++) for (let x = 1; x < MAP.WIDTH_TILES - 1; x++) {
-    let first = -1, open = true;
-    for (let dy = -1; dy <= 1 && open; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const r = regionOf[(y + dy) * MAP.WIDTH_TILES + x + dx];
-      if (r < 0) { open = false; break; }
-      if (first < 0) first = r;
-      else { const a = find(first), b = find(r); if (a !== b) parent[Math.max(a, b)] = Math.min(a, b); }
+  const find = (a) => {
+    while (parent[a] !== a) a = parent[a] = parent[parent[a]];
+    return a;
+  };
+  for (let y = 1; y < MAP.HEIGHT_TILES - 1; y++)
+    for (let x = 1; x < MAP.WIDTH_TILES - 1; x++) {
+      let first = -1,
+        open = true;
+      for (let dy = -1; dy <= 1 && open; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const r = regionOf[(y + dy) * MAP.WIDTH_TILES + x + dx];
+          if (r < 0) {
+            open = false;
+            break;
+          }
+          if (first < 0) first = r;
+          else {
+            const a = find(first),
+              b = find(r);
+            if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
+          }
+        }
     }
-  }
   for (let i = 0; i < regionOf.length; i++) if (regionOf[i] >= 0) regionOf[i] = find(regionOf[i]);
 
   /* Count the distinct regions after the union-find merge. regionCount must
@@ -68,7 +82,10 @@ export function labelRegions(level) {
   const seenRoot = new Uint8Array(nRegions);
   for (let i = 0; i < regionOf.length; i++) {
     const r = regionOf[i];
-    if (r >= 0 && !seenRoot[r]) { seenRoot[r] = 1; nActual++; }
+    if (r >= 0 && !seenRoot[r]) {
+      seenRoot[r] = 1;
+      nActual++;
+    }
   }
 
   /* ---------- Adjacency ----------
@@ -77,19 +94,24 @@ export function labelRegions(level) {
      graph and not just "the next room over". */
   const regAdj = Array.from({ length: nRegions }, () => []);
   const regSeen = new Set();
-  for (let y = 0; y < MAP.HEIGHT_TILES; y++) for (let x = 0; x < MAP.WIDTH_TILES; x++) {
-    const a = regionOf[y * MAP.WIDTH_TILES + x];
-    if (a < 0) continue;
-    for (const [nx, ny] of [[x + 1, y], [x, y + 1]]) {
-      if (nx >= MAP.WIDTH_TILES || ny >= MAP.HEIGHT_TILES) continue;
-      const b = regionOf[ny * MAP.WIDTH_TILES + nx];
-      if (b < 0 || a === b) continue;
-      const key = a < b ? a + ',' + b : b + ',' + a;
-      if (regSeen.has(key)) continue;
-      regSeen.add(key);
-      regAdj[a].push(b); regAdj[b].push(a);
+  for (let y = 0; y < MAP.HEIGHT_TILES; y++)
+    for (let x = 0; x < MAP.WIDTH_TILES; x++) {
+      const a = regionOf[y * MAP.WIDTH_TILES + x];
+      if (a < 0) continue;
+      for (const [nx, ny] of [
+        [x + 1, y],
+        [x, y + 1],
+      ]) {
+        if (nx >= MAP.WIDTH_TILES || ny >= MAP.HEIGHT_TILES) continue;
+        const b = regionOf[ny * MAP.WIDTH_TILES + nx];
+        if (b < 0 || a === b) continue;
+        const key = a < b ? a + ',' + b : b + ',' + a;
+        if (regSeen.has(key)) continue;
+        regSeen.add(key);
+        regAdj[a].push(b);
+        regAdj[b].push(a);
+      }
     }
-  }
 
   return { regionOf, regionAdj: regAdj, regionCount: nActual };
 }
@@ -108,8 +130,9 @@ export function scopeFor(hops) {
  * @param {number} y
  * @returns {number} the region id at that tile, or -1 off the map.
  */
-export function regionAt(regionOf, x, y){
-  const tx = Math.floor(x), ty = Math.floor(y);
+export function regionAt(regionOf, x, y) {
+  const tx = Math.floor(x),
+    ty = Math.floor(y);
   if (tx < 0 || ty < 0 || tx >= MAP.WIDTH_TILES || ty >= MAP.HEIGHT_TILES) return -1;
   return regionOf[ty * MAP.WIDTH_TILES + tx];
 }

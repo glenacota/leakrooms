@@ -21,25 +21,33 @@ export const DEAD_MS = 120;
 
 const HEARD_STATES = new Set(['HUNT', 'SEARCH']);
 
-function buzz(durationMs){
+function buzz(durationMs) {
   if (!SETTINGS.haptics) return;
   /* vibrate() can refuse, or throw, when the page has had no touch yet. A missed
      buzz is not worth an error. */
-  try { navigator.vibrate(durationMs); } catch (_) { /* refused */ }
+  try {
+    navigator.vibrate(durationMs);
+  } catch (_) {
+    /* refused */
+  }
 }
 
 /**
  * Subscribes to the events. Returns a function that unsubscribes them again,
  * and a no-op one where the device cannot vibrate.
  */
-export function initHaptics(){
+export function initHaptics() {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return () => {};
-  const offSfx = on(EVENT.sfx, soundName => {
+  const offSfx = on(EVENT.sfx, (soundName) => {
     if (PULSE_MS[soundName]) buzz(PULSE_MS[soundName]);
   });
-  const offHeard = on(EVENT.heard, event => {
+  const offHeard = on(EVENT.heard, (event) => {
     if (event && event.to && HEARD_STATES.has(event.to)) buzz(HEARD_MS);
   });
   const offDead = on(EVENT.dead, () => buzz(DEAD_MS));
-  return () => { offSfx(); offHeard(); offDead(); };
+  return () => {
+    offSfx();
+    offHeard();
+    offDead();
+  };
 }

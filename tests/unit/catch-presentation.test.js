@@ -3,8 +3,16 @@ import { softAssert } from '../helpers/soft-assert.js';
 import { loadGame } from '../helpers/harness.js';
 import { on, EVENT } from '../../src/util/events.js';
 import {
-  CATCH_MS, CATCH_SKIP_GRACE_MS, CATCH_ZOOM_MAX, beginCatchPresentation, catchDue, catchPresenting,
-  catchProgress, catchSkippable, catchZoomScale, endCatchPresentation,
+  CATCH_MS,
+  CATCH_SKIP_GRACE_MS,
+  CATCH_ZOOM_MAX,
+  beginCatchPresentation,
+  catchDue,
+  catchPresenting,
+  catchProgress,
+  catchSkippable,
+  catchZoomScale,
+  endCatchPresentation,
 } from '../../src/util/catch-presentation.js';
 
 /* The timing module is pure: every time is passed in, so nothing waits on a clock. */
@@ -25,7 +33,10 @@ test('[catch] the beat is a fixed length on the browser timeline', () => {
   t.assert(catchSkippable(1000 + CATCH_SKIP_GRACE_MS), 'the beat cannot ever be skipped');
   t.assert(catchZoomScale(1000) === 1, 'catch zoom starts at normal scale');
   t.assert(catchZoomScale(1000 + CATCH_MS / 2) === 75.5, 'catch zoom reaches midpoint scale');
-  t.assert(catchZoomScale(1000 + CATCH_MS) === CATCH_ZOOM_MAX, 'catch zoom stays at maximum scale at the end');
+  t.assert(
+    catchZoomScale(1000 + CATCH_MS) === CATCH_ZOOM_MAX,
+    'catch zoom stays at maximum scale at the end'
+  );
 
   t.assert(endCatchPresentation() === true, 'ending a playing beat should report it');
   t.assert(endCatchPresentation() === false, 'ending twice should report nothing the second time');
@@ -36,7 +47,7 @@ test('[catch] the beat is a fixed length on the browser timeline', () => {
 const { A, els } = await loadGame();
 const cardShown = () => !els['screen-dead'].hidden;
 
-function floorInPlay(){
+function floorInPlay() {
   A.hideScreens();
   A.RUN_SEED = 4242;
   A.buildFloor(0, 4242);
@@ -47,15 +58,15 @@ function floorInPlay(){
 
 test('[death] caught and out-of-air deaths play the wall strike voice', () => {
   const t = softAssert();
-  const sounds=[];
-  const unsubscribe=on(EVENT.sfx, name => sounds.push(name));
+  const sounds = [];
+  const unsubscribe = on(EVENT.sfx, (name) => sounds.push(name));
   try {
     floorInPlay();
     A.caught();
     t.assert(sounds.includes('busted'), 'a catch did not play the wall strike sound');
     t.assert(!sounds.includes('sting'), 'a catch still plays the shared warning sting');
 
-    sounds.length=0;
+    sounds.length = 0;
     floorInPlay();
     A.outOfTime();
     t.assert(sounds.includes('busted'), 'running out of air did not play the wall strike sound');
@@ -97,7 +108,10 @@ test('[catch] repeated catches restart the beat from zero', () => {
   A.lives = 2;
   A.caught();
   t.assert(catchPresenting(), 'the second catch beat did not start');
-  t.assert(catchProgress(performance.now()) < 0.1, 'the second catch beat inherited first-catch progress');
+  t.assert(
+    catchProgress(performance.now()) < 0.1,
+    'the second catch beat inherited first-catch progress'
+  );
 
   t.done();
 });
@@ -135,7 +149,14 @@ test('[catch] a key during the beat skips it and does not also retry', () => {
   beginCatchPresentation(performance.now() - CATCH_SKIP_GRACE_MS);
   const keydown = global.window._h && global.window._h.keydown;
   t.assert(typeof keydown === 'function', 'no keydown handler was registered');
-  keydown({ key: 'Enter', repeat: false, metaKey: false, ctrlKey: false, altKey: false, preventDefault(){} });
+  keydown({
+    key: 'Enter',
+    repeat: false,
+    metaKey: false,
+    ctrlKey: false,
+    altKey: false,
+    preventDefault() {},
+  });
   t.assert(!catchPresenting(), 'a key did not skip the beat');
   t.assert(cardShown(), 'skipping the beat did not show the card');
   t.assert(A.STATE === 'dead', `the skip key also retried: STATE is ${A.STATE}`);

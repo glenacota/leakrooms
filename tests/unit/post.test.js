@@ -13,7 +13,7 @@ test('zero CRT skips tape rendering while preserving overlays and supports re-en
   buildDangerWash();
   const rc = { t: 1000, dt: 1 / 60 };
 
-  function draw(crt, radar){
+  function draw(crt, radar) {
     assert.equal(setOption('crt', crt), true);
     G.radar = radar;
     calls.list.length = 0;
@@ -21,17 +21,44 @@ test('zero CRT skips tape rendering while preserving overlays and supports re-en
     return calls.list.slice();
   }
 
-  function assertDisabled(log){
-    assert.equal(log.filter(c => c[0] === 'drawImage').length, 2, 'danger wash and vignette remain');
-    assert.equal(log.some(c => c[0] === 'drawImage' && c[1] === A.cvs), false, 'no screen snapshot');
-    assert.equal(log.some(c => c[0] === 'createLinearGradient'), false, 'no tracking band');
-    assert.equal(log.some(c => c[0] === 'fillRect'), false, 'no CRT fills');
+  function assertDisabled(log) {
+    assert.equal(
+      log.filter((c) => c[0] === 'drawImage').length,
+      2,
+      'danger wash and vignette remain'
+    );
+    assert.equal(
+      log.some((c) => c[0] === 'drawImage' && c[1] === A.cvs),
+      false,
+      'no screen snapshot'
+    );
+    assert.equal(
+      log.some((c) => c[0] === 'createLinearGradient'),
+      false,
+      'no tracking band'
+    );
+    assert.equal(
+      log.some((c) => c[0] === 'fillRect'),
+      false,
+      'no CRT fills'
+    );
   }
 
-  function assertEnabled(log){
-    assert.equal(log.filter(c => c[0] === 'drawImage' && c[1] === A.cvs).length, 1, 'screen snapshot is copied');
-    assert.equal(log.some(c => c[0] === 'createLinearGradient'), true, 'tracking band is drawn');
-    assert.ok(log.filter(c => c[0] === 'drawImage').length >= 5, 'overlays, grain and ghost are drawn');
+  function assertEnabled(log) {
+    assert.equal(
+      log.filter((c) => c[0] === 'drawImage' && c[1] === A.cvs).length,
+      1,
+      'screen snapshot is copied'
+    );
+    assert.equal(
+      log.some((c) => c[0] === 'createLinearGradient'),
+      true,
+      'tracking band is drawn'
+    );
+    assert.ok(
+      log.filter((c) => c[0] === 'drawImage').length >= 5,
+      'overlays, grain and ghost are drawn'
+    );
   }
 
   try {

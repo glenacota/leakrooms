@@ -1,15 +1,16 @@
 import { STICK } from '../config/constants.js';
 
 /* Invalid presets fall back to normal so saved data cannot remove sprint input. */
-export function sprintThresholds(preset){
-  const known = typeof preset === 'string'
-    && Object.prototype.hasOwnProperty.call(STICK.SPRINT_DISTANCE_PRESETS, preset);
+export function sprintThresholds(preset) {
+  const known =
+    typeof preset === 'string' &&
+    Object.prototype.hasOwnProperty.call(STICK.SPRINT_DISTANCE_PRESETS, preset);
   const on = STICK.SPRINT_DISTANCE_PRESETS[known ? preset : 'normal'];
   return { on, off: on - STICK.SPRINT_RELEASE_MARGIN };
 }
 
 /* Maps a thumb offset to movement and sprint state without screen state. */
-export function stickMap(dx, dy, radius, prevSprint, preset){
+export function stickMap(dx, dy, radius, prevSprint, preset) {
   if (!(radius > 0)) return { x: 0, y: 0, mag: 0, sprint: false };
   const len = Math.hypot(dx, dy);
   const raw = Math.min(1, len / radius);
@@ -25,5 +26,5 @@ export function stickMap(dx, dy, radius, prevSprint, preset){
   const t = sprintThresholds(preset);
   const sprint = prevSprint ? raw >= t.off : raw >= t.on;
 
-  return { x: dx / len * mag, y: dy / len * mag, mag, sprint };
+  return { x: (dx / len) * mag, y: (dy / len) * mag, mag, sprint };
 }
