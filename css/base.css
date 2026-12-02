@@ -4,12 +4,27 @@
    Component-specific responsive rules live with their components.
    ============================================================ */
 
-html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
-html, body{ overscroll-behavior:none; }
-.screen, button{ touch-action:manipulation; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html,
+body {
+  overscroll-behavior: none;
+}
+.screen,
+button {
+  touch-action: manipulation;
+}
 
-[hidden], .screen[hidden], .binder-page[hidden], .binder-tabs [hidden]{ display:none; }
+[hidden],
+.screen[hidden],
+.binder-page[hidden],
+.binder-tabs [hidden] {
+  display: none;
+}
 
-:focus-visible{
-  outline:2px solid var(--yellow); outline-offset:2px;
+:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
 }

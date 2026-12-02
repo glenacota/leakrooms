@@ -11,217 +11,322 @@
 
 /* Spans the whole frame so the panel can sit in the corner. It is not a
    column: nothing is taken out of the play area for it. */
-#hud{
-  position:absolute;
-  inset:0;
-  z-index:var(--z-hud);      /* its own stacking level, so later elements cannot cover it */
-  pointer-events:none;       /* clicks pass through to the game */
-  opacity:0;                 /* invisible until a run starts */
-  transition:opacity .5s ease;
+#hud {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-hud); /* its own stacking level, so later elements cannot cover it */
+  pointer-events: none; /* clicks pass through to the game */
+  opacity: 0; /* invisible until a run starts */
+  transition: opacity 0.5s ease;
   font-weight: 900;
 }
 /* JS adds .on when a run starts. */
-#hud.on{ opacity:1; }
+#hud.on {
+  opacity: 1;
+}
 
-.crt{
-  position:absolute;
-  padding:10px 14px 12px;
-  border-radius:10px;
-  background:rgba(10,9,5,.6);
-  color:var(--yellow);
-  letter-spacing:.14em;
+.crt {
+  position: absolute;
+  padding: 10px 14px 12px;
+  border-radius: 10px;
+  background: rgba(10, 9, 5, 0.6);
+  color: var(--yellow);
+  letter-spacing: 0.14em;
 }
 /* Height of the HUD panel (.crt-c), shared with #flashnote in screens.css
    so the flash cue sits directly below the panel on every tier. Measured
    from panel padding plus tallest cell; overridden per breakpoint in
    base.css. The air bar adds 14 px below the clock. */
-:root{ --hud-h:100px; }
+:root {
+  --hud-h: 100px;
+}
 
-.crt-c{
-  top:max(10px, var(--safe-t));
-  left:50%;
-  transform:translateX(-50%);
-  display:flex;
-  gap:14px;
-  align-items:stretch;
+.crt-c {
+  top: max(10px, var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
 }
-.crt-cell.clock{
-  flex:1;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-right:1px solid rgba(var(--color-line-rgb), .35);
-  padding-right:14px;
+.crt-cell.clock {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid rgba(var(--color-line-rgb), 0.35);
+  padding-right: 14px;
 }
-.crt-cell.stats{
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  gap:10px;
+.crt-cell.stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
 }
 
 /* The scanlines. Behind the content, over the glass. */
-.crt::before{
-  content:'';
-  position:absolute; inset:0;
-  border-radius:inherit;
-  pointer-events:none;
-  z-index:var(--z-stage);
-  background:repeating-linear-gradient(0deg, rgba(0,0,0,.34) 0 1px, rgba(0,0,0,0) 1px 3px);
+.crt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: var(--z-stage);
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.34) 0 1px, rgba(0, 0, 0, 0) 1px 3px);
 }
 /* ...and the content above them. */
-.crt > *{ position:relative; z-index:1; }
+.crt > * {
+  position: relative;
+  z-index: 1;
+}
 
 /* ---------- Rows ---------- */
 
 /* One readout: a label on the left, its value on the right. A bar sits in
    the middle. The row never wraps: a HUD that wraps is hard to scan. */
-.crt-row{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  font-size:13px;
-  line-height:1;
-  white-space:nowrap;
+.crt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
 }
-.crt-lbl{
-  color:#b6b87e;
-  font-size:15px;
-  letter-spacing:.2em;
-  text-indent:.2em;          /* balances the trailing letter-spacing */
+.crt-lbl {
+  color: #b6b87e;
+  font-size: 15px;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em; /* balances the trailing letter-spacing */
 }
-.crt-val{
-  color:var(--yellow);
-  font-size:13px;
-  font-variant-numeric:tabular-nums;  /* digits keep the same width, so numbers do not jitter */
-  letter-spacing:.02em;
+.crt-val {
+  color: var(--yellow);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums; /* digits keep the same width, so numbers do not jitter */
+  letter-spacing: 0.02em;
 }
 
 /* The second label in a row, set apart from the pair before it. */
-.crt-lbl.sep{ margin-left:10px; }
+.crt-lbl.sep {
+  margin-left: 10px;
+}
 
 /* ---------- Leaks ---------- */
-.crt-leaks{
-  display:flex;
-  align-items:center;
-  gap:4px;
+.crt-leaks {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
-.crt-leaks span{
-  position:relative;
-  width:7px;
-  height:7px;
-  border-radius:1px;
-  box-shadow:0 0 0 1px rgba(16,15,7,.9);
+.crt-leaks span {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px rgba(16, 15, 7, 0.9);
 }
 /* Open: water, and the loud thing on the row. */
-.crt-leaks span.open{
-  background:linear-gradient(180deg,#8fc4cc,#3c5a60);
-  box-shadow:0 0 0 1px rgba(16,15,7,.9), 0 0 9px rgba(143,196,204,.95);
+.crt-leaks span.open {
+  background: linear-gradient(180deg, #8fc4cc, #3c5a60);
+  box-shadow:
+    0 0 0 1px rgba(16, 15, 7, 0.9),
+    0 0 9px rgba(143, 196, 204, 0.95);
 }
 /* Sealed: hollow, so a filled mark can never be mistaken for an open one. */
-.crt-leaks span.done{
-  background:transparent;
-  border:1px solid rgba(var(--color-line-rgb), var(--line-alpha-strong));
+.crt-leaks span.done {
+  background: transparent;
+  border: 1px solid rgba(var(--color-line-rgb), var(--line-alpha-strong));
 }
 
 /* ---------- Lives ---------- */
 
 /* Spent lives remain visible so the size of the crew stays clear. */
-.life-pips{ display:inline-flex; align-items:center; gap:3px; vertical-align:middle; }
-.life-pip{ width:14px; height:14px; flex:none; }
-.life-pip.gone{ opacity:.2; }
+.life-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+.life-pip {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.life-pip.gone {
+  opacity: 0.2;
+}
 
 /* ---------- Clock ---------- */
 
 /* The biggest number in the HUD, because it is the one thing that can end a
    level on its own. It changes colour but never size: a number that
    resizes would shift everything around it once a second. */
-.crt-clock{
-  display:flex;
-  flex-direction:column;
-  gap:0px;
-  letter-spacing:.06em;
-  color:var(--yellow);
+.crt-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 0px;
+  letter-spacing: 0.06em;
+  color: var(--yellow);
 }
-.crt-air-top{
-  display:flex;
-  align-items:baseline;
-  gap:10px;
+.crt-air-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
-.crt-air-label{
-  color:#b6b87e;
-  font-size:10px;
-  letter-spacing:.28em;
+.crt-air-label {
+  color: #b6b87e;
+  font-size: 10px;
+  letter-spacing: 0.28em;
 }
-.crt-air-label-empty { color: var(--danger)}
-.crt-air-label-full { margin-left: 5px}
+.crt-air-label-empty {
+  color: var(--danger);
+}
+.crt-air-label-full {
+  margin-left: 5px;
+}
 
-.crt-air-bar{
-  display:grid;
-  grid-template-columns:repeat(20, minmax(0, 1fr));
-  gap:2px;
-  width:135px;
-  height:6px;
-  margin-bottom:1px;
-  flex:none;
+.crt-air-bar {
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 2px;
+  width: 135px;
+  height: 6px;
+  margin-bottom: 1px;
+  flex: none;
 }
-.crt-air-segment{
-  background:rgba(230,235,200,.16);
+.crt-air-segment {
+  background: rgba(230, 235, 200, 0.16);
 }
-.crt-air-segment.on{
-  background:var(--yellow);
+.crt-air-segment.on {
+  background: var(--yellow);
 }
-#clock.low .crt-air-segment.on{ background:#e8a05a; }
-#clock.critical .crt-air-segment.on{ background:var(--danger); }
-.crt-air-segment.edge{
-  animation:clockPulse 1s steps(2,end) infinite;
+#clock.low .crt-air-segment.on {
+  background: #e8a05a;
 }
-.crt-air-caps{
-  display:flex;
-  align-items:center;
-  gap:4px;
-  color:#b6b87e;
-  font-size:11px;
-  letter-spacing:.2em;
+#clock.critical .crt-air-segment.on {
+  background: var(--danger);
 }
-#val-clock{ font-size:52px; line-height:1; }
+.crt-air-segment.edge {
+  animation: clockPulse 1s steps(2, end) infinite;
+}
+.crt-air-caps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #b6b87e;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+#val-clock {
+  font-size: 52px;
+  line-height: 1;
+}
 /* Last 30 seconds: orange. */
-#clock.low #val-clock{ color:#e8a05a; }
+#clock.low #val-clock {
+  color: #e8a05a;
+}
 /* Last 10 seconds: red and blinking once a second. Anything faster would
    be a strobe. */
-#clock.critical #val-clock{ color:var(--danger); animation:clockPulse 1s steps(2,end) infinite; }
-@keyframes clockPulse{ 0%,60%{ opacity:1; } 61%,100%{ opacity:.35; } }
-@media (prefers-reduced-motion: reduce){
+#clock.critical #val-clock {
+  color: var(--danger);
+  animation: clockPulse 1s steps(2, end) infinite;
+}
+@keyframes clockPulse {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  61%,
+  100% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
   #clock.critical #val-clock,
-  .crt-air-segment.edge{ animation:none; }
+  .crt-air-segment.edge {
+    animation: none;
+  }
 }
 
-@media (max-width:900px){
-  .crt-clock, #val-clock{ font-size:26px; }
-  .crt-row{ font-size:11px; gap:6px; }
-  .crt-lbl{ font-size:10px; }
-  .crt-air-bar{ width:64px; }
-  .bar{ width:96px; height:8px; }
-  .crt{ padding:8px 10px 9px; }
-  :root{ --hud-h:77px; }
+@media (max-width: 900px) {
+  .crt-clock,
+  #val-clock {
+    font-size: 26px;
+  }
+  .crt-row {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .crt-lbl {
+    font-size: 10px;
+  }
+  .crt-air-bar {
+    width: 64px;
+  }
+  .bar {
+    width: 96px;
+    height: 8px;
+  }
+  .crt {
+    padding: 8px 10px 9px;
+  }
+  :root {
+    --hud-h: 77px;
+  }
 }
-@media (max-width:680px){
-  .crt-clock, #val-clock{ font-size:21px; }
-  .crt-row{ font-size:10px; gap:5px; }
-  .crt-lbl{ font-size:9px; letter-spacing:.12em; }
-  .crt-air-bar{ width:50px; }
-  .bar{ width:70px; height:7px; }
-  .crt{ padding:6px 8px 7px; }
-  .crt-c{ transform:none; left:max(8px, var(--safe-l)); }
-  :root{ --hud-h:69px; }
+@media (max-width: 680px) {
+  .crt-clock,
+  #val-clock {
+    font-size: 21px;
+  }
+  .crt-row {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .crt-lbl {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+  .crt-air-bar {
+    width: 50px;
+  }
+  .bar {
+    width: 70px;
+    height: 7px;
+  }
+  .crt {
+    padding: 6px 8px 7px;
+  }
+  .crt-c {
+    transform: none;
+    left: max(8px, var(--safe-l));
+  }
+  :root {
+    --hud-h: 69px;
+  }
 }
 
-@media (max-height:520px){
-  .crt-clock, #val-clock{ font-size:21px; }
-  .crt-row{ font-size:10px; gap:5px; }
-  .crt-lbl{ font-size:10px; }
-  .crt-air-bar{ width:50px; }
-  .bar{ width:70px; height:7px; }
-  .crt{ padding:6px 8px 7px; }
-  :root{ --hud-h:69px; }
+@media (max-height: 520px) {
+  .crt-clock,
+  #val-clock {
+    font-size: 21px;
+  }
+  .crt-row {
+    font-size: 10px;
+    gap: 5px;
+  }
+  .crt-lbl {
+    font-size: 10px;
+  }
+  .crt-air-bar {
+    width: 50px;
+  }
+  .bar {
+    width: 70px;
+    height: 7px;
+  }
+  .crt {
+    padding: 6px 8px 7px;
+  }
+  :root {
+    --hud-h: 69px;
+  }
 }

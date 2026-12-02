@@ -12,8 +12,14 @@
 /* A tap must not flash grey, and nothing in touch mode is selected or
    called out by a long press. Range sliders still work: user-select does
    not stop a thumb from dragging a track. */
-html{ -webkit-tap-highlight-color:transparent; }
-[data-input=touch]{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-input='touch'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* ---------- The layer ---------- */
 
@@ -21,169 +27,226 @@ html{ -webkit-tap-highlight-color:transparent; }
    never sit between the mouse and the game. The level (4) is above the stage
    and below the HUD (5) and every screen (5, later in the page), so a screen
    always covers the controls. */
-#touch{
-  position:absolute;
-  inset:0;
-  z-index:var(--z-touch);
-  pointer-events:none;
-  touch-action:none;           /* no scroll or pinch-zoom starts on the controls */
-  user-select:none;
-  -webkit-user-select:none;
-  -webkit-touch-callout:none;  /* no long-press menu on iOS */
-  -webkit-tap-highlight-color:transparent;
+#touch {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-touch);
+  pointer-events: none;
+  touch-action: none; /* no scroll or pinch-zoom starts on the controls */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* no long-press menu on iOS */
+  -webkit-tap-highlight-color: transparent;
 }
-[data-input=touch] #touch{ pointer-events:auto; }
+[data-input='touch'] #touch {
+  pointer-events: auto;
+}
 
 /* ---------- Page, in touch mode only ---------- */
 
 /* A swipe at the edge must not pull the page or reload it. */
-html[data-input=touch], html[data-input=touch] body{ overscroll-behavior:none; }
+html[data-input='touch'],
+html[data-input='touch'] body {
+  overscroll-behavior: none;
+}
 
 /* The frame-time overlay (?perf=1): fixed inside the safe area, above the HUD,
    no pointer so it never steals a tap or a stick drag. Hidden until ?perf=1. */
-#perf{
-  position:fixed;
-  left:var(--safe-l); bottom:var(--safe-b);
-  z-index:var(--z-perf);            /* above the HUD (z-index 5) */
-  pointer-events:none;
-  font:11px/1.2 var(--mono);
-  color:var(--yellow);
-  background:rgba(0,0,0,.6);
-  padding:4px 6px;
-  border-radius:4px;
-  white-space:nowrap;
+#perf {
+  position: fixed;
+  left: var(--safe-l);
+  bottom: var(--safe-b);
+  z-index: var(--z-perf); /* above the HUD (z-index 5) */
+  pointer-events: none;
+  font: 11px/1.2 var(--mono);
+  color: var(--yellow);
+  background: rgba(0, 0, 0, 0.6);
+  padding: 4px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
 }
 
 /* 100% is the tall layout height on a phone, with the address bar covering the
    bottom of it. dvh follows what is actually visible. */
-html[data-input=touch] body,
-html[data-input=touch] #crt{ height:100dvh; }
+html[data-input='touch'] body,
+html[data-input='touch'] #crt {
+  height: 100dvh;
+}
 
 /* ---------- The stick ---------- */
 
 /* The ring is placed where the thumb landed, and its size is set from the
    stick radius in script. */
-#touch-ring{
-  position:absolute;
-  border:1.5px solid var(--yellow);
-  border-radius:50%;
-  background:rgba(10,9,5,.18);     /* the same glass as the HUD panel */
-  opacity:.55;
-  transform:translate(-50%,-50%);
-  pointer-events:none;
-  transition:border-color .12s, opacity .12s;
+#touch-ring {
+  position: absolute;
+  border: 1.5px solid var(--yellow);
+  border-radius: 50%;
+  background: rgba(10, 9, 5, 0.18); /* the same glass as the HUD panel */
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition:
+    border-color 0.12s,
+    opacity 0.12s;
 }
 /* The latch is on: this is the loud pace. Same red as the loud mark. */
-#touch-ring.sprint{ border-color:var(--danger); opacity:.8; }
-
-#touch-knob{
-  position:absolute;
-  left:50%; top:50%;
-  width:44px; height:44px;
-  margin:-22px 0 0 -22px;
-  border-radius:50%;
-  background:var(--yellow);
-  opacity:.5;
-  pointer-events:none;
+#touch-ring.sprint {
+  border-color: var(--danger);
+  opacity: 0.8;
 }
-#touch-ring.sprint #touch-knob{ background:var(--danger); }
+
+#touch-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: var(--yellow);
+  opacity: 0.5;
+  pointer-events: none;
+}
+#touch-ring.sprint #touch-knob {
+  background: var(--danger);
+}
 
 /* The sprint line: a dashed circle inside the ring, as far out as the thumb has
    to go before the plumber runs. --sprint-at is the SPRINT PUSH preset's
    threshold (0 to 1), set by src/ui/touch.js. It is drawn from the ring's own
    box, so it scales with the stick radius. It goes solid while the latch is on. */
-#touch-ring::after{
-  content:"";
-  position:absolute;
-  left:50%; top:50%;
-  width:calc(var(--sprint-at, 0.88) * 100%);
-  height:calc(var(--sprint-at, 0.88) * 100%);
-  transform:translate(-50%,-50%);
-  border:1.5px dashed var(--yellow-dim);
-  border-radius:50%;
-  box-sizing:border-box;
-  pointer-events:none;
+#touch-ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--sprint-at, 0.88) * 100%);
+  height: calc(var(--sprint-at, 0.88) * 100%);
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed var(--yellow-dim);
+  border-radius: 50%;
+  box-sizing: border-box;
+  pointer-events: none;
 }
-#touch-ring.sprinting::after{ border-style:solid; border-color:var(--danger); }
+#touch-ring.sprinting::after {
+  border-style: solid;
+  border-color: var(--danger);
+}
 
 /* ---------- The buttons ---------- */
 
 /* The default button look (yellow slab, wide padding) is for the menus, so this
    resets it. Dim at rest so the map stays the picture, bright while pressed. */
-#touch button{
-  position:absolute;
-  display:flex; align-items:center; justify-content:center;
-  border:1.5px solid var(--yellow);
-  background:rgba(10,9,5,.18);
-  color:var(--yellow);
-  font-size:var(--text-label);
-  letter-spacing:.1em;
-  opacity:.35;
-  cursor:default;
-  box-shadow:none;
-  transition:opacity .08s;
+#touch button {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--yellow);
+  background: rgba(10, 9, 5, 0.18);
+  color: var(--yellow);
+  font-size: var(--text-label);
+  letter-spacing: 0.1em;
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+  transition: opacity 0.08s;
 }
-@media (hover:hover){
-  #touch button:hover{ background:rgba(10,9,5,.18); box-shadow:none; }
+@media (hover: hover) {
+  #touch button:hover {
+    background: rgba(10, 9, 5, 0.18);
+    box-shadow: none;
+  }
 }
-#touch button:active{ transform:none; }
-#touch button.down{ opacity:1; background:rgba(var(--color-line-rgb), .22); }
+#touch button:active {
+  transform: none;
+}
+#touch button.down {
+  opacity: 1;
+  background: rgba(var(--color-line-rgb), 0.22);
+}
 
 /* Opposite the stick. If the stick moves to the right half, this has to move
    too. */
-#touch [data-touch=radar]{
-  width:68px; height:68px;
-  right:calc(18px + var(--safe-r));
-  bottom:calc(18px + var(--safe-b));
+#touch [data-touch='radar'] {
+  width: 68px;
+  height: 68px;
+  right: calc(18px + var(--safe-r));
+  bottom: calc(18px + var(--safe-b));
 }
 /* Top right, so it is clear of the HUD panel in the top left. */
-#touch [data-touch=pause]{
-  width:48px; height:48px;
-  right:calc(12px + var(--safe-r));
-  top:calc(12px + var(--safe-t));
-  gap:5px;
+#touch [data-touch='pause'] {
+  width: 48px;
+  height: 48px;
+  right: calc(12px + var(--safe-r));
+  top: calc(12px + var(--safe-t));
+  gap: 5px;
 }
-#touch [data-touch=pause] i{
-  display:block; width:4px; height:18px;
-  background:var(--yellow);
+#touch [data-touch='pause'] i {
+  display: block;
+  width: 4px;
+  height: 18px;
+  background: var(--yellow);
 }
 
 /* The fullscreen glyph: four corner brackets, to the left of the pause glyph.
    Hidden once the page is fullscreen, and where it cannot be. */
-#touch [data-touch=fullscreen]{
-  width:48px; height:48px;
-  right:calc(70px + var(--safe-r));
-  top:calc(12px + var(--safe-t));
+#touch [data-touch='fullscreen'] {
+  width: 48px;
+  height: 48px;
+  right: calc(70px + var(--safe-r));
+  top: calc(12px + var(--safe-t));
 }
-#touch [data-touch=fullscreen] i{
-  display:block; width:20px; height:20px;
-  --c:linear-gradient(var(--yellow),var(--yellow));
+#touch [data-touch='fullscreen'] i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  --c: linear-gradient(var(--yellow), var(--yellow));
   background:
-    var(--c) 0 0/8px 3px,       var(--c) 0 0/3px 8px,
-    var(--c) 100% 0/8px 3px,    var(--c) 100% 0/3px 8px,
-    var(--c) 0 100%/8px 3px,    var(--c) 0 100%/3px 8px,
-    var(--c) 100% 100%/8px 3px, var(--c) 100% 100%/3px 8px;
-  background-repeat:no-repeat;
+    var(--c) 0 0/8px 3px,
+    var(--c) 0 0/3px 8px,
+    var(--c) 100% 0/8px 3px,
+    var(--c) 100% 0/3px 8px,
+    var(--c) 0 100%/8px 3px,
+    var(--c) 0 100%/3px 8px,
+    var(--c) 100% 100%/8px 3px,
+    var(--c) 100% 100%/3px 8px;
+  background-repeat: no-repeat;
 }
 
 /* ---------- Fullscreen controls and the home-screen tip ---------- */
 
-[data-fs=unsupported] #btn-fullscreen,
-[data-fs=unsupported] .fs-ui,
-[data-fs=unsupported] [data-touch=fullscreen],
-[data-fs=on] [data-touch=fullscreen]{ display:none; }
+[data-fs='unsupported'] #btn-fullscreen,
+[data-fs='unsupported'] .fs-ui,
+[data-fs='unsupported'] [data-touch='fullscreen'],
+[data-fs='on'] [data-touch='fullscreen'] {
+  display: none;
+}
 
 /* One dim line that wraps on a narrow screen. The OK button is small on
    purpose: it is not part of the game. */
-.fs-hint{
-  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
-  gap:6px 10px;
-  margin:10px 0 0;
-  font-size:var(--text-label); letter-spacing:.08em; line-height:1.5;
-  color:var(--yellow-dim); opacity:.8;
+.fs-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 10px 0 0;
+  font-size: var(--text-label);
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  color: var(--yellow-dim);
+  opacity: 0.8;
 }
-.fs-hint button{ font-size:var(--text-label); font-weight:900; padding:2px 10px; min-height:0; }
-[data-input=touch] .fs-hint button{ min-height:32px; }
+.fs-hint button {
+  font-size: var(--text-label);
+  font-weight: 900;
+  padding: 2px 10px;
+  min-height: 0;
+}
+[data-input='touch'] .fs-hint button {
+  min-height: 32px;
+}
 
 /* ---------- The HUD panel in touch mode ---------- */
 
@@ -192,29 +255,42 @@ html[data-input=touch] #crt{ height:100dvh; }
    back. The transition on the
    quiet rule is the one used when the class arrives (a slow fade out); the one
    on the plain rule is used when it leaves (a quick return). */
-[data-input=touch] .crt-c{ transition:opacity .15s ease; }
-[data-input=touch] .crt-c.hud-quiet{ opacity:0; transition:opacity .6s ease; }
+[data-input='touch'] .crt-c {
+  transition: opacity 0.15s ease;
+}
+[data-input='touch'] .crt-c.hud-quiet {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
 
-@media (prefers-reduced-motion:reduce){
-  [data-input=touch] .crt-c,
-  [data-input=touch] .crt-c.hud-quiet{ transition:none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-input='touch'] .crt-c,
+  [data-input='touch'] .crt-c.hud-quiet {
+    transition: none;
+  }
 }
 
 /* ---------- Touch-only settings ---------- */
 
 /* The touch rows on the pause page mean nothing with a keyboard. They carry
    .touch-only and are hidden until touch mode is on. */
-[data-input=kbm] .touch-only{ display:none; }
-[data-input=touch] .kbd-only{ display:none; }
-html:not([data-input=touch]) .touch-only{ display:none; }
+[data-input='kbm'] .touch-only {
+  display: none;
+}
+[data-input='touch'] .kbd-only {
+  display: none;
+}
+html:not([data-input='touch']) .touch-only {
+  display: none;
+}
 
 /* ---------- The stick on the right ---------- */
 
 /* touchSide moves the stick, and the radar button goes to the other corner. The
    pause glyph stays top right either way. */
-#touch[data-side=right] [data-touch=radar]{
-  right:auto;
-  left:calc(18px + var(--safe-l));
+#touch[data-side='right'] [data-touch='radar'] {
+  right: auto;
+  left: calc(18px + var(--safe-l));
 }
 
 /* ---------- Copy that depends on the input ---------- */
@@ -228,39 +304,77 @@ html:not([data-input=touch]) .touch-only{ display:none; }
 /* Held upright on a touch device, the floor does not fit: cover everything and
    ask. The level is above the screens (5), the footer (10) and the error card,
    so nothing shows through. The run is paused by src/ui/touch.js. */
-#rotate{
-  display:none;
-  position:absolute; inset:0;
-  flex-direction:column; align-items:center; justify-content:center;
-  gap:14px;
-  padding:24px;
-  text-align:center;
-  background:#000;
-  color:var(--yellow);
-  z-index:var(--z-rotate);
+#rotate {
+  display: none;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: #000;
+  color: var(--yellow);
+  z-index: var(--z-rotate);
 }
-#rotate h1{ font-size:var(--text-heading); letter-spacing:.18em; line-height:1.4; }
-#rotate .rot-icon{ font-size:56px; line-height:1; color:var(--yellow-dim); }
-#rotate .rot-sub{ font-size:var(--text-body); letter-spacing:.16em; line-height:1.8; color:var(--yellow-dim); }
-@media (orientation:portrait) and (pointer:coarse){
-  #rotate{ display:flex; }
+#rotate h1 {
+  font-size: var(--text-heading);
+  letter-spacing: 0.18em;
+  line-height: 1.4;
 }
-@media (max-height:520px){
-  #rotate{ gap:8px; padding:12px; }
-  #rotate .rot-icon{ font-size:36px; }
-  [data-input=touch] .order-side .stub-note,
-  [data-input=touch] .controls-big{ display:none; }
+#rotate .rot-icon {
+  font-size: 56px;
+  line-height: 1;
+  color: var(--yellow-dim);
+}
+#rotate .rot-sub {
+  font-size: var(--text-body);
+  letter-spacing: 0.16em;
+  line-height: 1.8;
+  color: var(--yellow-dim);
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate {
+    display: flex;
+  }
+}
+@media (max-height: 520px) {
+  #rotate {
+    gap: 8px;
+    padding: 12px;
+  }
+  #rotate .rot-icon {
+    font-size: 36px;
+  }
+  [data-input='touch'] .order-side .stub-note,
+  [data-input='touch'] .controls-big {
+    display: none;
+  }
 }
 
 /* ---------- Screens, in touch mode ---------- */
 
 /* A thumb needs a bigger target than a mouse. The utility classes let any
    button opt in without a long component selector list. */
-[data-input=touch] .touch-target{ min-height:40px; }
-[data-input=touch] .touch-target--primary{ min-height:44px; }
+[data-input='touch'] .touch-target {
+  min-height: 40px;
+}
+[data-input='touch'] .touch-target--primary {
+  min-height: 44px;
+}
 
 /* Sliders: a track and a thumb a finger can land on. The track stays thin;
    the thumb is taller than it, so the row gets room above and below. */
-[data-input=touch] input[type=range]{ height:14px; margin:7px 0; }
-[data-input=touch] input[type=range]::-webkit-slider-thumb{ width:28px; height:28px; }
-[data-input=touch] input[type=range]::-moz-range-thumb{ width:28px; height:28px; }
+[data-input='touch'] input[type='range'] {
+  height: 14px;
+  margin: 7px 0;
+}
+[data-input='touch'] input[type='range']::-webkit-slider-thumb {
+  width: 28px;
+  height: 28px;
+}
+[data-input='touch'] input[type='range']::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+}

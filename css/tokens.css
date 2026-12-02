@@ -12,16 +12,16 @@
    (see src/config/palette.js), so the menus and the world look like
    one place. Water blue and the danger red are the only colours that
    sit outside this set, on purpose. */
-:root{
-  --carpet:      #c3cb6e;   /* the saturated one the game is named for */
+:root {
+  --carpet: #c3cb6e; /* the saturated one the game is named for */
 
   /* Names the UI uses for the palette above */
-  --yellow:      #e4e6a8;   /* primary UI colour */
-  --yellow-dim:  #c3cb6e;
-  --yellow-deep: #8f9445;   /* darkest yellow: low-priority text only */
-  --ink:         #1c1a14;   /* near-black, used for text on yellow buttons */
-  --danger:      #d8503c;   /* red accent for warnings and destructive actions */
-  --mono: "Courier New", "Courier", monospace;
+  --yellow: #e4e6a8; /* primary UI colour */
+  --yellow-dim: #c3cb6e;
+  --yellow-deep: #8f9445; /* darkest yellow: low-priority text only */
+  --ink: #1c1a14; /* near-black, used for text on yellow buttons */
+  --danger: #d8503c; /* red accent for warnings and destructive actions */
+  --mono: 'Courier New', 'Courier', monospace;
 
   --text-body: clamp(14px, 1.8vmin, 18px);
   --text-small: clamp(13px, 1.6vmin, 16px);
@@ -45,31 +45,32 @@
   /* ---------- Z-index layers ---------- */
   --z-stage: 0;
   --z-touch: 4;
-  --z-hud:   5;
+  --z-hud: 5;
   --z-screen: 5;
-  --z-perf:   6;
+  --z-perf: 6;
   --z-tutorial: 8;
-  --z-fatal:  9;
+  --z-fatal: 9;
   --z-footer: 10;
   --z-rotate: 11;
 
   /* ---------- Colour: lines, borders, surfaces ---------- */
-  --color-line-rgb: 228, 230, 168;   /* the yellow line colour; alpha set per use */
-  --color-surface: rgba(10,9,5,.6);      /* glass panel */
-  --color-surface-dark: rgba(6,5,3,.86); /* screen tint */
+  --color-line-rgb: 228, 230, 168; /* the yellow line colour; alpha set per use */
+  --color-surface: rgba(10, 9, 5, 0.6); /* glass panel */
+  --color-surface-dark: rgba(6, 5, 3, 0.86); /* screen tint */
 
   /* ---------- Line and surface alphas ---------- */
-  --line-alpha: .28;          /* standard borders and rules */
-  --line-alpha-weak: .10;     /* subtle dividers */
-  --line-alpha-strong: .55;   /* emphasized borders */
-  --tint-alpha: .05;          /* faint surface tint */
-  --tint-alpha-muted: .12;    /* muted surface tint */
-  --tint-alpha-soft: .18;     /* soft surface tint */
-  --tint-alpha-solid: .25;    /* distinct borders */
+  --line-alpha: 0.28; /* standard borders and rules */
+  --line-alpha-weak: 0.1; /* subtle dividers */
+  --line-alpha-strong: 0.55; /* emphasized borders */
+  --tint-alpha: 0.05; /* faint surface tint */
+  --tint-alpha-muted: 0.12; /* muted surface tint */
+  --tint-alpha-soft: 0.18; /* soft surface tint */
+  --tint-alpha-solid: 0.25; /* distinct borders */
 
   /* ---------- Shadows ---------- */
-  --shadow-card: 0 0 60px rgba(0,0,0,.9), inset 0 0 40px rgba(var(--color-line-rgb), var(--tint-alpha));
-  --shadow-flash: 0 0 16px rgba(0,0,0,.55);
+  --shadow-card:
+    0 0 60px rgba(0, 0, 0, 0.9), inset 0 0 40px rgba(var(--color-line-rgb), var(--tint-alpha));
+  --shadow-flash: 0 0 16px rgba(0, 0, 0, 0.55);
 
   /* ---------- Spacing ---------- */
   --space-xs: 4px;
@@ -79,8 +80,8 @@
   --space-xl: 20px;
 
   /* ---------- Timing ---------- */
-  --duration-fast: .15s;
-  --duration-normal: .5s;
-  --duration-slow: .6s;
+  --duration-fast: 0.15s;
+  --duration-normal: 0.5s;
+  --duration-slow: 0.6s;
   --ease-ease: ease;
 }
