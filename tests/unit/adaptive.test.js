@@ -115,9 +115,10 @@ test('[ADAPTIVE] before the estimate exists, no resolution decision is made', ()
 test('[ADAPTIVE] perf metrics report arithmetic mean and p95 from active-play intervals', () => {
   resetAdaptiveForTests();
   A.STATE = 'play';
+  let now = performance.now();
+  adaptResolution(now);
   startFrameMetrics();
 
-  let now = performance.now();
   for (let delta = 10; delta <= 100; delta += 10) {
     now += delta;
     adaptResolution(now);
