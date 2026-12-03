@@ -21,9 +21,20 @@ import { RENDER } from '../config/constants.js';
 import { STATE } from '../game/run.js';
 import { renderScaleIdx, resize, setRenderScaleIdx } from './canvas.js';
 
-/* Running average of the whole frame time (the gap between two frames),
-   exposed so the frame-time overlay can read it. */
+/* Smoothed frame interval used by the adaptive-resolution thresholds. */
 let frameMsAvg = 16.7;
+
+/* The perf overlay keeps one minute of frame intervals. Capacity covers 60
+   seconds at 120 Hz; these arrays are allocated only when ?perf=1 is active. */
+const FRAME_METRIC_WINDOW_MS = 60_000;
+const FRAME_METRIC_CAPACITY = 60 * 120;
+let frameMetricsEnabled = false;
+let frameMetricTimes = null;
+let frameMetricDeltas = null;
+let sortedFrameDeltas = null;
+let frameMetricStart = 0;
+let frameMetricCount = 0;
+const frameMetrics = { meanMs: 0, p95Ms: 0 };
 
 /* Refresh-interval estimation. Collect the first 120 frame deltas while
    playing. If at least 80% land within 3 ms of 33.3 ms the display is
@@ -40,6 +51,74 @@ const REFRESH_FLOOR = 1000 / 60; // 16.67 ms: 60 Hz, and the floor for 120 Hz to
 let badRun = 0,
   goodRun = 0;
 let lastMark = performance.now();
+
+function clearFrameMetrics() {
+  frameMetricStart = 0;
+  frameMetricCount = 0;
+}
+
+/**
+ * Starts collecting frame intervals for the optional performance overlay.
+ */
+export function startFrameMetrics() {
+  if (!frameMetricTimes) {
+    frameMetricTimes = new Float64Array(FRAME_METRIC_CAPACITY);
+    frameMetricDeltas = new Float64Array(FRAME_METRIC_CAPACITY);
+    sortedFrameDeltas = new Float64Array(FRAME_METRIC_CAPACITY);
+  }
+  clearFrameMetrics();
+  frameMetricsEnabled = true;
+}
+
+/** Stops collecting frame intervals and clears the current sample window. */
+export function stopFrameMetrics() {
+  frameMetricsEnabled = false;
+  clearFrameMetrics();
+}
+
+function recordFrameMetric(now, frameMs) {
+  while (
+    frameMetricCount > 0 &&
+    now - frameMetricTimes[frameMetricStart] > FRAME_METRIC_WINDOW_MS
+  ) {
+    frameMetricStart = (frameMetricStart + 1) % FRAME_METRIC_CAPACITY;
+    frameMetricCount--;
+  }
+
+  let index;
+  if (frameMetricCount < FRAME_METRIC_CAPACITY) {
+    index = (frameMetricStart + frameMetricCount) % FRAME_METRIC_CAPACITY;
+    frameMetricCount++;
+  } else {
+    index = frameMetricStart;
+    frameMetricStart = (frameMetricStart + 1) % FRAME_METRIC_CAPACITY;
+  }
+  frameMetricTimes[index] = now;
+  frameMetricDeltas[index] = frameMs;
+}
+
+/**
+ * Reads arithmetic mean and p95 from the active-play frame intervals in the
+ * rolling 60-second window. The returned object is reused between calls.
+ *
+ * @returns {{meanMs: number, p95Ms: number}|null} Metrics, or null without samples.
+ */
+export function getFrameMetrics() {
+  if (!frameMetricsEnabled || frameMetricCount === 0) return null;
+
+  let total = 0;
+  for (let i = 0; i < frameMetricCount; i++) {
+    const delta = frameMetricDeltas[(frameMetricStart + i) % FRAME_METRIC_CAPACITY];
+    sortedFrameDeltas[i] = delta;
+    total += delta;
+  }
+  sortedFrameDeltas.fill(Number.POSITIVE_INFINITY, frameMetricCount);
+  sortedFrameDeltas.sort();
+
+  frameMetrics.meanMs = total / frameMetricCount;
+  frameMetrics.p95Ms = sortedFrameDeltas[Math.ceil(frameMetricCount * 0.95) - 1];
+  return frameMetrics;
+}
 
 function estimateRefresh() {
   const at30 = refreshSamples.filter(
@@ -60,7 +139,9 @@ function estimateRefresh() {
 export function adaptResolution(now) {
   const frameMs = now - lastMark;
   lastMark = now;
+  if (frameMetricsEnabled && STATE !== 'play') clearFrameMetrics();
   if (frameMs <= 0 || frameMs >= 1000) return null;
+  if (frameMetricsEnabled && STATE === 'play') recordFrameMetric(now, frameMs);
   /* Use a running average, so one slow frame (garbage collection, a tab
      switch) does not cost a resolution step. */
   frameMsAvg += (frameMs - frameMsAvg) * 0.05;
@@ -117,15 +198,6 @@ export function adaptResolution(now) {
 }
 
 /**
- * The running average frame time in milliseconds, for the frame-time overlay.
- *
- * @returns {number} average frame ms.
- */
-export function getFrameMsAvg() {
-  return frameMsAvg;
-}
-
-/**
  * The estimated refresh interval in milliseconds, for the frame-time overlay.
  *
  * @returns {number|null} refresh ms, or null until the estimate exists.
@@ -143,4 +215,5 @@ export function resetAdaptiveForTests() {
   badRun = 0;
   goodRun = 0;
   lastMark = performance.now();
+  clearFrameMetrics();
 }

@@ -7,7 +7,14 @@
 import test from 'node:test';
 import { strict as assert } from 'node:assert';
 import { loadGame } from '../helpers/harness.js';
-import { adaptResolution, resetAdaptiveForTests, getRefreshMs } from '../../src/render/adaptive.js';
+import {
+  adaptResolution,
+  getFrameMetrics,
+  getRefreshMs,
+  resetAdaptiveForTests,
+  startFrameMetrics,
+  stopFrameMetrics,
+} from '../../src/render/adaptive.js';
 import { setRenderScaleIdx } from '../../src/render/canvas.js';
 
 const { A } = await loadGame();
@@ -103,4 +110,39 @@ test('[ADAPTIVE] before the estimate exists, no resolution decision is made', ()
   now += 16.7;
   adaptResolution(now);
   assert.ok(getRefreshMs() !== null, 'the refresh estimate must exist after 120 samples');
+});
+
+test('[ADAPTIVE] perf metrics report arithmetic mean and p95 from active-play intervals', () => {
+  resetAdaptiveForTests();
+  A.STATE = 'play';
+  startFrameMetrics();
+
+  let now = performance.now();
+  for (let delta = 10; delta <= 100; delta += 10) {
+    now += delta;
+    adaptResolution(now);
+  }
+
+  assert.deepEqual(getFrameMetrics(), { meanMs: 55, p95Ms: 100 });
+  stopFrameMetrics();
+});
+
+test('[ADAPTIVE] perf metrics discard stale intervals and clear outside play', () => {
+  resetAdaptiveForTests();
+  A.STATE = 'play';
+  startFrameMetrics();
+
+  let now = performance.now() + 16;
+  adaptResolution(now);
+  now += 60_001;
+  adaptResolution(now);
+  now += 16;
+  adaptResolution(now);
+  assert.deepEqual(getFrameMetrics(), { meanMs: 16, p95Ms: 16 });
+
+  A.STATE = 'title';
+  now += 16;
+  adaptResolution(now);
+  assert.equal(getFrameMetrics(), null);
+  stopFrameMetrics();
 });

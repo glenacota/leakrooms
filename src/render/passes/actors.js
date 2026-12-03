@@ -9,6 +9,16 @@ export function setSimAlpha(v) {
   simAlpha = v;
 }
 
+const draws = [];
+
+function interpolateX(e, alpha) {
+  return e.px === undefined ? e.x : e.px + (e.x - e.px) * alpha;
+}
+
+function interpolateY(e, alpha) {
+  return e.py === undefined ? e.y : e.py + (e.y - e.py) * alpha;
+}
+
 export function actors(rc) {
   const { t, p } = rc;
   /* ---------- 5. The plumber and lifeforms, sorted by y ----------
@@ -18,14 +28,37 @@ export function actors(rc) {
      as well, so a figure passes in front of a wall at the moment it visually does.
      Figures lower on the screen are drawn later, so they appear in front. */
   const al = simAlpha;
-  const ix = (e) => (e.px === undefined ? e.x : e.px + (e.x - e.px) * al);
-  const iy = (e) => (e.py === undefined ? e.y : e.py + (e.y - e.py) * al);
-  const draws = [];
-  for (const lf of G.lifeforms) draws.push({ y: iy(lf), kind: 'lf', o: lf });
-  draws.push({ y: iy(p), kind: 'p', o: p });
-  draws.sort((m, n) => m.y - n.y);
-  for (const d of draws) {
-    if (d.kind === 'lf') ENT.lifeform(d.o, t, ix(d.o), iy(d.o));
-    else ENT.plumber(p, t, ix(p), iy(p));
+  let count = 0;
+  for (const lf of G.lifeforms) {
+    let d = draws[count];
+    if (!d) d = draws[count] = { y: 0, x: 0, kind: 'lf', o: null };
+    d.y = interpolateY(lf, al);
+    d.x = interpolateX(lf, al);
+    d.kind = 'lf';
+    d.o = lf;
+    count++;
+  }
+  let plumberDraw = draws[count];
+  if (!plumberDraw) plumberDraw = draws[count] = { y: 0, x: 0, kind: 'p', o: null };
+  plumberDraw.y = interpolateY(p, al);
+  plumberDraw.x = interpolateX(p, al);
+  plumberDraw.kind = 'p';
+  plumberDraw.o = p;
+  count++;
+
+  for (let i = 1; i < count; i++) {
+    const d = draws[i];
+    let j = i - 1;
+    while (j >= 0 && draws[j].y > d.y) {
+      draws[j + 1] = draws[j];
+      j--;
+    }
+    draws[j + 1] = d;
+  }
+
+  for (let i = 0; i < count; i++) {
+    const d = draws[i];
+    if (d.kind === 'lf') ENT.lifeform(d.o, t, d.x, d.y);
+    else ENT.plumber(d.o, t, d.x, d.y);
   }
 }

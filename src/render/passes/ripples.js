@@ -80,20 +80,60 @@ function fade(a, on, dt) {
 }
 
 /* The live rings and the timer state. Render-only. */
-let rings = [];
+const rings = Array.from({ length: MAX_RINGS }, () => ({ n: 0, age: 0 }));
+const ringOrder = new Uint8Array(MAX_RINGS);
+const freeRingSlots = new Uint8Array(MAX_RINGS);
+let ringHead = 0;
+let ringCount = 0;
+let freeRingCount = MAX_RINGS;
 let gapT = 0;
 let presence = 0;
 let level = 0; // the eased noise level, 0 to 1
 
+for (let i = 0; i < MAX_RINGS; i++) freeRingSlots[i] = MAX_RINGS - 1 - i;
+
+function ringIndexAt(offset) {
+  return ringOrder[(ringHead + offset) % MAX_RINGS];
+}
+
+function removeRingAt(offset) {
+  const slot = ringIndexAt(offset);
+  if (offset === 0) ringHead = (ringHead + 1) % MAX_RINGS;
+  else {
+    for (let i = offset; i < ringCount - 1; i++)
+      ringOrder[(ringHead + i) % MAX_RINGS] = ringIndexAt(i + 1);
+  }
+  ringCount--;
+  freeRingSlots[freeRingCount++] = slot;
+}
+
+function addRing(noise) {
+  let slot;
+  if (ringCount === MAX_RINGS) {
+    slot = ringIndexAt(0);
+    ringHead = (ringHead + 1) % MAX_RINGS;
+  } else {
+    slot = freeRingSlots[--freeRingCount];
+    ringCount++;
+  }
+  const ring = rings[slot];
+  ring.n = noise;
+  ring.age = 0;
+  ringOrder[(ringHead + ringCount - 1) % MAX_RINGS] = slot;
+}
+
 /* How many rings are alive. The tests read this; nothing in the game does. */
 export function liveRingCount() {
-  return rings.length;
+  return ringCount;
 }
 
 /* Forgets every ring. Called when a new floor is built, so the old floor's
    trail never shows up over the new one. */
 export function resetRipples() {
-  rings = [];
+  ringHead = 0;
+  ringCount = 0;
+  freeRingCount = MAX_RINGS;
+  for (let i = 0; i < MAX_RINGS; i++) freeRingSlots[i] = MAX_RINGS - 1 - i;
   gapT = 0;
   presence = 0;
   level = 0;
@@ -157,20 +197,20 @@ export function ripples(rc) {
     gapT += dt;
     if (gapT >= spawnGap(noise)) {
       gapT = 0;
-      rings.push({ n: noise, age: 0 });
-      if (rings.length > MAX_RINGS) rings.shift();
+      addRing(noise);
     }
   } else {
     /* Silent: the next noise spawns a ring on its first frame. */
     gapT = spawnGap(0);
   }
 
-  for (const r of rings) r.age += dt;
-  for (let i = rings.length - 1; i >= 0; i--) {
-    if (rings[i].age >= ringLife(rings[i].n)) rings.splice(i, 1);
+  for (let i = 0; i < ringCount; i++) rings[ringIndexAt(i)].age += dt;
+  for (let i = ringCount - 1; i >= 0; i--) {
+    const r = rings[ringIndexAt(i)];
+    if (r.age >= ringLife(r.n)) removeRingAt(i);
   }
 
-  if (presence <= 0 && rings.length === 0) return;
+  if (presence <= 0 && ringCount === 0) return;
 
   ctx.save();
   /* The pass runs after post(), which leaves the context in device space, so
@@ -180,6 +220,7 @@ export function ripples(rc) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.lineCap = 'round';
   if (presence > 0) glow(px * MAP.TILE_SIZE_PX, py * MAP.TILE_SIZE_PX);
-  for (const r of rings) drawRing(r, px * MAP.TILE_SIZE_PX, py * MAP.TILE_SIZE_PX);
+  for (let i = 0; i < ringCount; i++)
+    drawRing(rings[ringIndexAt(i)], px * MAP.TILE_SIZE_PX, py * MAP.TILE_SIZE_PX);
   ctx.restore();
 }

@@ -1,13 +1,18 @@
 /* ============================================================
    FRAME-TIME OVERLAY
    With ?perf=1 in the URL, a small fixed readout bottom-left inside the safe
-   area: average frame ms, estimated refresh interval, render scale index and
-   value, canvas size, device pixel ratio, run state and hardware concurrency.
-   It updates twice per second and only writes the DOM when the text changes,
-   so it adds no measurable cost. Without ?perf=1 nothing is revealed.
+   area: active-play mean and p95 frame ms, estimated refresh interval, render
+   scale index and value, canvas size, device pixel ratio, run state and
+   hardware concurrency. It updates twice per second and only writes changed
+   text. Without ?perf=1 nothing is revealed or sampled.
    ============================================================ */
 
-import { getFrameMsAvg, getRefreshMs } from '../render/adaptive.js';
+import {
+  getFrameMetrics,
+  getRefreshMs,
+  startFrameMetrics,
+  stopFrameMetrics,
+} from '../render/adaptive.js';
 import { cvs, renderScaleIdx, SCALE } from '../render/canvas.js';
 import { STATE } from '../game/run.js';
 
@@ -40,6 +45,7 @@ export function initPerf(element) {
   if (!overlayElement) return null;
   overlayElement.hidden = false;
   overlayElement.style.display = '';
+  startFrameMetrics();
   updateInterval = setInterval(tick, 500); // twice per second
   tick();
   return () => {
@@ -47,11 +53,12 @@ export function initPerf(element) {
       clearInterval(updateInterval);
       updateInterval = null;
     }
+    stopFrameMetrics();
   };
 }
 
 function tick() {
-  const averageFrameMs = getFrameMsAvg();
+  const frameMetrics = getFrameMetrics();
   const refreshIntervalMs = getRefreshMs();
   const scaleIndex = renderScaleIdx;
   const scaleFactor = SCALE;
@@ -63,8 +70,11 @@ function tick() {
     typeof navigator !== 'undefined' && navigator.hardwareConcurrency
       ? navigator.hardwareConcurrency
       : 0;
+  const averageFrameMs = frameMetrics ? frameMetrics.meanMs.toFixed(1) : '-';
+  const p95FrameMs = frameMetrics ? frameMetrics.p95Ms.toFixed(1) : '-';
   const text =
-    `perf: ${averageFrameMs.toFixed(1)} ms / ${refreshIntervalMs ? refreshIntervalMs.toFixed(0) : '-'} ms refresh | ` +
+    `perf: ${averageFrameMs} ms mean / ${p95FrameMs} ms p95 | ` +
+    `${refreshIntervalMs ? refreshIntervalMs.toFixed(0) : '-'} ms refresh | ` +
     `scale ${scaleIndex} = ${scaleFactor.toFixed(2)} | ${canvasWidth}x${canvasHeight} | ` +
     `dpr ${devicePixelRatio} | ${STATE} | hc ${hardwareConcurrency}`;
   if (text !== lastRenderedText) {

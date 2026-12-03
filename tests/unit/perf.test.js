@@ -41,11 +41,13 @@ test('[PERF] with ?perf=1, ticks twice per second and does not rewrite unchanged
   const intervals = [];
   let tickFn = null;
   const realSetInterval = globalThis.setInterval;
+  const realClearInterval = globalThis.clearInterval;
   globalThis.setInterval = (fn, ms) => {
     intervals.push(ms);
     tickFn = fn;
     return { ref: () => {} };
   };
+  globalThis.clearInterval = () => {};
 
   const perfEl = {
     _text: '',
@@ -63,16 +65,19 @@ test('[PERF] with ?perf=1, ticks twice per second and does not rewrite unchanged
 
   return import('../../src/ui/perf.js').then((perf) => {
     document.location.search = '?perf=1';
-    perf.initPerf(perfEl); // runs tick() once immediately
+    const cleanup = perf.initPerf(perfEl); // runs tick() once immediately
     assert.equal(intervals.length, 1, 'one ticker started');
     assert.equal(intervals[0], 500, `ticker is ${intervals[0]} ms, want twice per second`);
     assert.equal(perfEl.writes, 1, 'first tick writes the readout');
+    assert.match(perfEl.textContent, /- ms mean \/ - ms p95/, 'readout names both frame metrics');
     perf.initPerf(perfEl); // idempotent: already running
     assert.equal(perfEl.writes, 1, 'a second initPerf does not write again');
 
     /* The values have not changed, so a second tick must not write. */
     tickFn();
     assert.equal(perfEl.writes, 1, 'unchanged text is not written to the DOM again');
+    cleanup();
     globalThis.setInterval = realSetInterval;
+    globalThis.clearInterval = realClearInterval;
   });
 });
