@@ -666,7 +666,9 @@ test('[AUDIO] audioSession type playback on iOS Safari, harmless when absent or 
       if (realAudioSession === undefined) {
         try {
           delete nav.audioSession;
-        } catch (_) {}
+        } catch {
+          /* the test stub may already be non-configurable */
+        }
       } else {
         Object.defineProperty(nav, 'audioSession', {
           value: realAudioSession,

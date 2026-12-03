@@ -20,7 +20,7 @@ function bucketList(b, cap) {
 }
 
 export function ground(rc) {
-  const { t, x0, y0, x1, y1, vw, vh } = rc;
+  const { x0, y0, vw, vh } = rc;
   /* ---------- 1. Carpet ----------
      The carpet, its tonal variation, the wall faces and the wall tops never change
      while a floor is played, so they are baked once per floor (see bakeTiles). The

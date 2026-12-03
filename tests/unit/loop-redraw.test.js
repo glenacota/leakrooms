@@ -21,7 +21,7 @@ test('a frame is only drawn when there is something new to draw', () => {
 
   /* One second of real frames at 60Hz, the same drive the clock assertions use,
      so the heartbeat has a real number of frames to appear in. */
-  const second = (state) => {
+  const second = () => {
     let now = 0;
     for (let i = 0; i < 60; i++) A.frame((now += 1000 / 60));
     return renders;

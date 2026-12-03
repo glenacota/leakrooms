@@ -131,7 +131,7 @@ function capturePointer(event) {
      is already gone, which is not worth a crash. */
   try {
     if (layer.setPointerCapture) layer.setPointerCapture(event.pointerId);
-  } catch (_) {
+  } catch {
     /* gone */
   }
 }

@@ -40,7 +40,11 @@ export const SETTINGS_DEFAULTS = Object.fromEntries(
 );
 
 export const SETTINGS_SCHEMA = Object.fromEntries(
-  Object.entries(SETTINGS_SPEC).map(([k, { default: _, ...rule }]) => [k, rule])
+  Object.entries(SETTINGS_SPEC).map(([k, spec]) => {
+    const rule = { ...spec };
+    delete rule.default;
+    return [k, rule];
+  })
 );
 
 export const SETTINGS_KEY = 'leakrooms.settings.v1';

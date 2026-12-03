@@ -150,13 +150,11 @@ test('every generated floor is connected, playable and lit', () => {
       `seed ${s}: spawn not on floor`
     );
     // the light bake must cover the floor, so NaN and coverage are both checked
-    let lit = 0,
-      maxL = 0,
+    let maxL = 0,
       nan = 0;
     for (let i = 0; i < g.length; i++) {
       const v = A.internals.lightArr[i];
       if (Number.isNaN(v)) nan++;
-      if (v > 0.25) lit++;
       maxL = Math.max(maxL, v);
     }
     t.assert(nan === 0, `seed ${s}: ${nan} NaN light samples`);

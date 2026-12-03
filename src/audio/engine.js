@@ -48,7 +48,7 @@ export const engine = {
        switch off. Missing on other browsers, and harmless if assignment throws. */
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    } catch (_) {
+    } catch {
       /* not supported here */
     }
 
@@ -237,7 +237,7 @@ export const engine = {
     if (!this.ctx) return;
     try {
       if (this.ctx.state === 'running' && this.ctx.suspend) this.ctx.suspend().catch(() => {});
-    } catch (e) {
+    } catch {
       /* a context that will not suspend is not worth a fatal card */
     }
   },
@@ -247,6 +247,8 @@ export const engine = {
     if (st === 'suspended' || st === 'interrupted')
       try {
         this.ctx.resume().catch(() => {});
-      } catch (e) {}
+      } catch {
+        /* resume is best-effort without a user gesture */
+      }
   },
 };

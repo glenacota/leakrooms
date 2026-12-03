@@ -12,7 +12,7 @@ export function loadTrainingRecord() {
     if (!raw) return { offered: false, completed: false };
     const value = JSON.parse(raw);
     return { offered: value.offered === true, completed: value.completed === true };
-  } catch (error) {
+  } catch {
     return { offered: false, completed: false };
   }
 }

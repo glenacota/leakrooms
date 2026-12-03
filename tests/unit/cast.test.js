@@ -5,7 +5,7 @@ import { paintedReach } from '../helpers/geometry.js';
 import { loadGame } from '../helpers/harness.js';
 import { LIFEFORM, MAP, TILE_TYPES, PLUMBER } from '../../src/config/constants.js';
 
-const { A, G, els, calls } = await loadGame();
+const { A, G, calls } = await loadGame();
 const buildFloor = A.buildFloor;
 const update = A.update;
 const render = A.render;
@@ -284,19 +284,16 @@ test('[28] the cast — the Plumber walks, the Lifeform does not grow', () => {
       const extent = (fn) => {
         const c = recCtx();
         fn(c, { T: 40, t: 0, h: 1, gait: 1, phase: 0.25 });
-        let tx = 0,
-          ty = 0,
+        let ty = 0,
           top = 1e9,
           bot = -1e9;
         for (const call of c.log) {
-          const [k, a, b] = call;
+          const [k, , b] = call;
           if (k === 'translate') {
-            tx += a;
             ty += b;
             continue;
           }
           if (k === 'restore') {
-            tx = 0;
             ty = 0;
             continue;
           }

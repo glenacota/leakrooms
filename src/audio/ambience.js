@@ -142,7 +142,9 @@ export const ambience = {
     for (const n of this.amb.live) {
       try {
         n.stop(t + 2.5);
-      } catch (e) {}
+      } catch {
+        /* a disconnected node cannot be stopped */
+      }
     }
     clearInterval(this._ambTimer);
     this._ambTimer = null;

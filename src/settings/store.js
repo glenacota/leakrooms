@@ -18,17 +18,17 @@ export function currentTerms() {
 export function loadSettings() {
   shakeExplicit = false;
   SETTINGS = makeDefaultSettings();
-  let savedJson = null;
+  let savedJson;
   try {
     savedJson = localStorage.getItem(SETTINGS_KEY);
-  } catch (e) {
+  } catch {
     return SETTINGS;
   }
   if (!savedJson) return SETTINGS;
-  let savedSettings = null;
+  let savedSettings;
   try {
     savedSettings = JSON.parse(savedJson);
-  } catch (e) {
+  } catch {
     return SETTINGS;
   }
   if (!savedSettings || typeof savedSettings !== 'object' || Array.isArray(savedSettings))
@@ -51,7 +51,7 @@ export function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved));
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }

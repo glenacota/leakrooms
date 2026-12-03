@@ -308,10 +308,8 @@ test('HUNT hold: lifeform holds and turns for 2s at target, then gives up; loud 
   t.assert(faceChanged, 'lifeform should turn during hold');
 
   /* Hold should last 2s total. After ~120 frames, hold expires and give-up timer starts. */
-  let afterHold = false;
   for (let i = 0; i < 150; i++) {
     update(1 / 60);
-    if (huntLifeform.hold === 0 && huntLifeform.t < 0) afterHold = true;
   }
   console.log(
     `  HUNT hold-and-turn: holds 2s, turns, then gives up; loud sound retargets during hold`

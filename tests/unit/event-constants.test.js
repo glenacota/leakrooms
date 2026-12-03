@@ -73,7 +73,7 @@ function bareStringRefs(kind, src) {
   const clean = stripComments(src);
   const refs = new Set();
   /* Negative lookbehind: 'on' must not be part of a larger word like 'transition'. */
-  const re = new RegExp(`(?<![A-Za-z0-9_$])${kind}\\(\\s*['\"]([^'\"]+)['\"]`, 'g');
+  const re = new RegExp(`(?<![A-Za-z0-9_$])${kind}\\(\\s*['"]([^'"]+)['"]`, 'g');
   let m;
   while ((m = re.exec(clean)) !== null) refs.add(m[1]);
   return refs;

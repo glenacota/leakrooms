@@ -125,7 +125,7 @@ function collectDeclared(cleanSrc) {
   for (const m of cleanSrc.matchAll(/\(([^()]*)\)\s*(?:=>|\{)/g)) {
     for (const p of m[1].split(',')) {
       const t = p
-        .replace(/[{}\[\].]/g, ' ')
+        .replace(/(?:[{}]|\[|\]|\.)/g, ' ')
         .trim()
         .split(/\s+/)[0];
       if (t && /^[A-Za-z_$][\w$]*$/.test(t)) decl.add(t);

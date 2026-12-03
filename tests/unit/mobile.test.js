@@ -68,7 +68,7 @@ test('the handheld notice swaps in, and cannot be walked past', () => {
   const html = readHtml();
   t.assert(/id="screen-mobile"/.test(html), 'index.html has no #screen-mobile');
   t.assert(
-    /id="screen-mobile"[^>]*\ hidden(?:="")?>/.test(
+    /id="screen-mobile"[^>]* hidden(?:="")?>/.test(
       html.slice(html.indexOf('id="screen-mobile"'), html.indexOf('id="fatal"'))
     ),
     'the desktop-only notice ships visible — it would cover the title'

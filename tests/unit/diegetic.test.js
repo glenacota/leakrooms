@@ -321,7 +321,7 @@ test('the percentage sits inside the ring, in whole percent, in the ring colour'
 
 test('there is no tag above the ring any more', () => {
   setup();
-  const { bx, by } = battRingCentre(10, 10);
+  const { by } = battRingCentre(10, 10);
   G.radar = true;
   G.batt = 60;
   draw();

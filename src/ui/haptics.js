@@ -27,7 +27,7 @@ function buzz(durationMs) {
      buzz is not worth an error. */
   try {
     navigator.vibrate(durationMs);
-  } catch (_) {
+  } catch {
     /* refused */
   }
 }
